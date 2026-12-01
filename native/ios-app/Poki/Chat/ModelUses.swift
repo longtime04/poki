@@ -40,8 +40,8 @@ enum ModelUse: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// Local models only decide and write Senses' notes.
-    var local: Bool { self == .decision || self == .senses }
+    /// Local models chat, decide and write Senses' notes.
+    var local: Bool { self == .chat || self == .decision || self == .senses }
     /// Senses never leaves the phone.
     var accounts: Bool { self != .senses }
 }
@@ -71,7 +71,7 @@ enum ProviderRef: Hashable, Identifiable {
     /// The uses this provider can serve.
     var uses: [ModelUse] {
         switch self {
-        case .local: [.decision, .senses]
+        case .local: [.chat, .decision, .senses]
         // Custom providers cannot decide yet (AccountDecisions.canDecide), so Decisions is not offered.
         case .custom: [.chat, .voice]
         case .account(let provider):
@@ -217,6 +217,37 @@ enum LocalModels {
     }
 }
 
+/// The downloaded model the chat runs on, when the owner picked Local for Chat. Kept apart from
+/// the account pick so choosing an account again restores it as it was.
+enum LocalChatPick {
+    private static let key = "chat.localModel"
+
+    /// The stored pick, whether or not that model is on the phone now.
+    @MainActor static var stored: LocalModel? {
+        get {
+            guard let id = UserDefaults.standard.string(forKey: key), id.hasPrefix("downloaded.") else { return nil }
+            return .downloaded(String(id.dropFirst("downloaded.".count)))
+        }
+    }
+
+    @MainActor static func set(_ model: LocalModel?) {
+        if let model, case .downloaded = model {
+            UserDefaults.standard.set(model.id, forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    /// The pi model the chat loop carries for a local pick: it names the model for the transcript
+    /// and the logs; the words come from the phone, not from any address.
+    @MainActor static func piModel(for model: LocalModel) -> Model {
+        Model(id: model.id, name: model.name, api: .piVirtual, provider: "local", baseUrl: "",
+              reasoning: false, input: [.text, .image],
+              cost: ModelCost(input: 0, output: 0, cacheRead: 0, cacheWrite: 0),
+              contextWindow: 8192, maxTokens: 1024, thinkingLevelMap: nil)
+    }
+}
+
 /// The local model that writes Senses' notes: the owner's pick, else Apple Intelligence, else the
 /// downloaded model. Nothing it is given leaves the phone.
 enum SensesLocalModel {
@@ -301,7 +332,10 @@ enum ModelPicks {
     @MainActor static func groups(_ use: ModelUse) -> [ModelGroup] {
         var groups: [ModelGroup] = []
         if use.local {
-            let items = LocalModels.available(for: use).map { ModelGroup.Item(name: $0.name, pick: .local($0)) }
+            // Chat runs on a downloaded model only: Apple Intelligence writes notes and decides,
+            // it does not hold a conversation here.
+            let models = LocalModels.available(for: use).filter { use != .chat || $0 != .apple }
+            let items = models.map { ModelGroup.Item(name: $0.name, pick: .local($0)) }
             if !items.isEmpty { groups.append(ModelGroup(id: "local", name: ProviderRef.local.name, items: items)) }
         }
         guard use.accounts else { return groups }
@@ -341,6 +375,7 @@ enum ModelPicks {
     @MainActor static func current(_ use: ModelUse) -> ModelPick {
         switch use {
         case .chat:
+            if let local = LocalChatPick.stored, local.onPhone { return .local(local) }
             return ModelKeys.hasUsableKey ? .account(ModelKeys.selectedProvider, ModelKeys.selectedModel) : .off
         case .voice:
             guard let account = VoiceDirect.account else { return .off }
@@ -360,7 +395,10 @@ enum ModelPicks {
     /// Makes `pick` the model of `use`.
     @MainActor static func pick(_ pick: ModelPick, for use: ModelUse) {
         switch (use, pick) {
+        case (.chat, .local(let model)):
+            LocalChatPick.set(model)
         case (.chat, .account(let provider, let id)):
+            LocalChatPick.set(nil)
             ModelKeys.selectedProvider = provider
             ModelKeys.selectedModel = id
         case (.voice, .voice(let account, let id)):
@@ -512,7 +550,9 @@ struct ModelTickList: View {
     private var rows: [Row] {
         switch (provider, use) {
         case (.local, _):
-            return LocalModels.onPhone.map { Row(id: $0.id, name: $0.name, fast: false, on: LocalModels.isOffered($0, for: use)) }
+            // Chat is offered downloaded models only, as in the picker.
+            let models = LocalModels.onPhone.filter { use != .chat || $0 != .apple }
+            return models.map { Row(id: $0.id, name: $0.name, fast: false, on: LocalModels.isOffered($0, for: use)) }
         case (.account(let p), .chat):
             let on = ModelCatalog.enabled(p)
             return ModelCatalog.all(p).map { Row(id: $0.id, name: $0.name, fast: ModelCatalog.fast($0.id), on: on.contains($0.id)) }

@@ -23,6 +23,9 @@ final class PiLoop {
     let model: Model
     let sessionID: String
     let inSplitView: Bool
+    /// The downloaded model on this phone that answers instead of a provider, when Chat runs
+    /// locally: its words come from `LocalChatStream`, and no address is ever called.
+    let localModelID: String?
     private let agent: Agent
     private let toolVariants: [ToolVariant]
     private let toolPolicy = ToolPolicy()
@@ -148,13 +151,15 @@ final class PiLoop {
     }
 
     init(provider: ModelProvider, model: Model, sessionID: String, tools: [ToolSpec], inSplitView: Bool = false, carrying messages: [AgentMessage] = [],
+         localModelID: String? = nil,
          perform: @escaping @MainActor (ToolCall) async -> PokiCore.ToolAnswer) {
         self.provider = provider
         self.model = model
         self.sessionID = sessionID
         self.inSplitView = inSplitView
+        self.localModelID = localModelID
         let gate = self.gate
-        let endpoint = provider == .custom ? CustomEndpointClient(for: model, sessionID: sessionID) : nil
+        let endpoint = provider == .custom && localModelID == nil ? CustomEndpointClient(for: model, sessionID: sessionID) : nil
         self.endpoint = endpoint
         let stall = self.stall
         let shelf = self.shelf
@@ -216,6 +221,10 @@ final class PiLoop {
                                                                 resultCardMode: .all),
                                      messages: messages),
             streamFn: { model, transcript, options in
+                // The local model answers on this phone: no provider, no key, no address.
+                if localModelID != nil {
+                    return LocalChatStream.stream(model: model, context: transcript, options: options)
+                }
                 if provider.signsIn, options.apiKey == nil { throw ChatGPTAccount.SignInRequired() }
                 // API credentials may have suspended after prepareRequest. Recheck at
                 // the last request boundary too; never add a tool the live context lacks.
@@ -422,6 +431,11 @@ final class PiLoop {
             }
             // The owner's message goes again with the next one, as with the direct clients.
             _ = agent.dropTrailingErroredAssistant()
+            if localModelID != nil {
+                return .failed(message.isEmpty
+                    ? AppLocalization.text("The local model could not answer. Tap Try Again.")
+                    : message)
+            }
             return .failed(Self.words(message, provider: provider))
         }
         return .done

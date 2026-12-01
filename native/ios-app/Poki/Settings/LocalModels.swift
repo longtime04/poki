@@ -68,7 +68,7 @@ struct LocalProviderDetail: View {
                 .settingsHeader()
             } footer: {
                 Group {
-                    Text("Local models can be used for decisions and for Senses, which reads the screen and checks privacy on this iPhone.")
+                    Text("Local models can be used for Chat, for decisions and for Senses, which reads the screen and checks privacy on this iPhone.")
                 }
                 .settingsFooter()
             }
@@ -175,7 +175,8 @@ struct DownloadedModelDetail: View {
                 LabeledContent("Type", value: choice.name)
                 LabeledContent("Connection", value: AppLocalization.text("On This iPhone"))
                 LabeledContent("Size", value: ByteCountFormatter.string(fromByteCount: choice.bytes, countStyle: .file))
-                LabeledContent("Requires", value: AppLocalization.text("iPhone with 6 GB of Memory"))
+                LabeledContent("Requires", value: AppLocalization.text(choice.minMemory >= 7_000_000_000
+                    ? "iPhone with 8 GB of Memory" : "iPhone with 6 GB of Memory"))
                 // A download that stopped: how much of it is already here.
                 if stoppedPart {
                     LabeledContent("Downloaded So Far", value: ByteCountFormatter.string(fromByteCount: model.kept, countStyle: .file))
@@ -196,7 +197,7 @@ struct DownloadedModelDetail: View {
                         }
                         model.download()
                     }
-                    .disabled(!BacktapeModel.supported)
+                    .disabled(!choice.supportedHere)
                     .accessibilityIdentifier("models.local.download")
                 }
             } footer: {
@@ -237,7 +238,7 @@ struct DownloadedModelDetail: View {
     }
 
     private var footer: LocalizedStringKey {
-        if !BacktapeModel.supported { return "This iPhone does not have enough memory to run this model." }
+        if !choice.supportedHere { return "This iPhone does not have enough memory to run this model." }
         if current, model.state == .failed {
             switch model.stopped {
             case .connection: return "The download stopped because the connection was lost. The files already downloaded are kept. Try again, on Wi-Fi if you can."
@@ -247,7 +248,7 @@ struct DownloadedModelDetail: View {
             }
         }
         if stoppedPart { return "The download was stopped before it finished. The files already downloaded are kept." }
-        if ready { return "This model is on this iPhone and runs here. Choose it under Decisions or Senses on the Models page." }
+        if ready { return "This model is on this iPhone and runs here. Choose it under Chat, Decisions or Senses on the Models page." }
         return "Only one downloaded model is kept, and downloading this one removes the one before. Screen History uses it for its notes where the iPhone has no Apple Intelligence."
     }
 }

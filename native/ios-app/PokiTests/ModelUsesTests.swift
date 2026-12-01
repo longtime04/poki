@@ -7,7 +7,7 @@ final class ModelUsesTests: XCTestCase {
     private let keys = [
         "custom.providers", "chat.customProvider", "chat.provider", "chat.model.custom", "models.enabled.custom",
         "models.enabled.openai", "models.listed.openai", "decisions.offered.openai", "decisions.offered.custom",
-        "senses.model", "local.offered.senses", "local.offered.decision", "quickFixes.choice",
+        "senses.model", "local.offered.senses", "local.offered.decision", "local.offered.chat", "chat.localModel", "quickFixes.choice",
         "quickFixes.account.provider", "quickFixes.account.model",
     ]
 
@@ -56,7 +56,7 @@ final class ModelUsesTests: XCTestCase {
     func testSensesOffersOnlyLocalModels() {
         XCTAssertTrue(ModelPicks.groups(.senses).allSatisfy { $0.id == "local" })
         XCTAssertFalse(ProviderRef.account(.openai).uses.contains(.senses))
-        XCTAssertEqual(ProviderRef.local.uses, [.decision, .senses])
+        XCTAssertEqual(ProviderRef.local.uses, [.chat, .decision, .senses])
         SensesLocalModel.set(nil)
         XCTAssertNil(SensesLocalModel.current)
         XCTAssertEqual(ModelPicks.current(.senses), .off)

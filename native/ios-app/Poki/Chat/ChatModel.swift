@@ -644,6 +644,8 @@ final class ChatModel {
         let images: [Data]
         let namedApps: [String]
         let engine: Engine
+        /// The downloaded model answering on this phone, when Chat runs locally.
+        let localModelID: String?
     }
 
     private func send(_ text: String, again: Bool, thumbnails: [Data] = [], documents: [ChatTextDocument] = [],
@@ -809,18 +811,28 @@ final class ChatModel {
         lastSplitViewLayout = nil
         waitingForSplitView = false
         if kind == .poki { Haptics.sent() }
+        // Chat on the model on this phone needs no key and no address; it does need the model
+        // downloaded and this iPhone able to run it.
+        let local = LocalChatPick.stored
+        if let local, !local.onPhone {
+            add(.poki(AppLocalization.text("The local model is not ready. Download it in Settings, then Models, then Local.")))
+            return nil
+        }
         let provider = ModelKeys.selectedProvider
         let key = ModelKeys.key(provider)
         let available = provider.signsIn ? ChatGPTAccount.signedIn : key != nil || provider == .custom && ModelKeys.hasUsableKey
-        guard provider.wired, available else {
-            add(.poki(provider.signsIn ? AppLocalization.text(LocalizedStringResource("Sign in to ChatGPT first. Open Settings, then Models."))
-                                       : AppLocalization.text(LocalizedStringResource("Add a model key first. Open Settings, then Models."))))
-            return nil
+        if local == nil {
+            guard provider.wired, available else {
+                add(.poki(provider.signsIn ? AppLocalization.text(LocalizedStringResource("Sign in to ChatGPT first. Open Settings, then Models."))
+                                           : AppLocalization.text(LocalizedStringResource("Add a model key first. Open Settings, then Models."))))
+                return nil
+            }
         }
         let runSession = sessionID
         let model = ModelKeys.selectedModel
         // The first message names the chat: a few words from the chat's own model, in the background.
-        if kind == .poki, !again, entries.filter({ if case .you = $0.kind { return true }; return false }).count == 1,
+        // A local chat keeps its first words as its name instead of spending a hosted call on it.
+        if local == nil, kind == .poki, !again, entries.filter({ if case .you = $0.kind { return true }; return false }).count == 1,
            let piModel = provider.piModel(model) {
             let id = sessionID
             let store = self.store
@@ -834,9 +846,10 @@ final class ChatModel {
         self.taskAsks = taskAsks
         secretQuestionRefusals = 0
         let images = lastImages
-        let namedApps = chooseWorkspace && kind == .poki && app.canPlanSplitView
+        // Split View planning is a hosted model's job for now; a local chat answers in place.
+        let namedApps = local == nil && chooseWorkspace && kind == .poki && app.canPlanSplitView
             ? AppIconStore.bundleIDs(namedIn: text) : []
-        if !inSplitView, namedApps.count < 2, Self.direct, provider == .anthropic || provider == .openai, let key {
+        if local == nil, !inSplitView, namedApps.count < 2, Self.direct, provider == .anthropic || provider == .openai, let key {
             let context = Harness.taskInstructions(for: taskRequest,
                                                    asking: taskAsks,
                                                    includeMemoryAttribution: !SkillStore.shared.notes.isEmpty,
@@ -851,16 +864,22 @@ final class ChatModel {
             return PreparedSend(text: text, you: you, message: message, runSession: runSession, provider: provider, model: model,
                                 continuation: continuation, countedScroll: countedScroll, isRetry: again,
                                 inSplitView: inSplitView, asking: taskAsks, images: images, namedApps: namedApps,
-                                engine: .direct(client, instructions, context.notes))
+                                engine: .direct(client, instructions, context.notes), localModelID: nil)
         }
-        guard let piModel = provider.piModel(model) else {
+        let piModel: Model
+        if let local {
+            piModel = LocalChatPick.piModel(for: local)
+        } else if let resolved = provider.piModel(model) {
+            piModel = resolved
+        } else {
             add(.note(.problem(AppLocalization.text(LocalizedStringResource("pi has no model \(model) for \(provider.name).")))))
             return nil
         }
-        return PreparedSend(text: text, you: you, message: message, runSession: runSession, provider: provider, model: model,
+        return PreparedSend(text: text, you: you, message: message, runSession: runSession,
+                            provider: local == nil ? provider : .custom, model: local?.id ?? model,
                             continuation: continuation, countedScroll: countedScroll, isRetry: again,
                             inSplitView: inSplitView, asking: taskAsks, images: images, namedApps: namedApps,
-                            engine: .pi(piModel))
+                            engine: .pi(piModel), localModelID: local?.id)
     }
 
     private func showCountedScrollQuestion(replyingTo id: UUID) -> String? {
@@ -956,7 +975,7 @@ final class ChatModel {
                 }
                 AppLog.shared.add("chat", "workspace planning confirmed the requested Split View apps")
             }
-            let loop = modelLoop(provider: prepared.provider, model: piModel, inSplitView: splitSession != nil, sessionID: prepared.runSession)
+            let loop = modelLoop(provider: prepared.provider, model: piModel, inSplitView: splitSession != nil, sessionID: prepared.runSession, localModelID: prepared.localModelID)
             let taskPrompt = prepared.continuation == nil ? prepared.message : taskRequest
             let includeMemoryAttribution = !SkillStore.shared.notes.isEmpty
             let includeCountedScroll = prepared.countedScroll != nil
@@ -1125,11 +1144,11 @@ final class ChatModel {
         AppLocalization.text(LocalizedStringResource("Poki couldn't determine whether to use Split View. Try sending the task again."))
     }
 
-    private func modelLoop(provider: ModelProvider, model: Model, inSplitView: Bool, sessionID: String) -> PiLoop {
+    private func modelLoop(provider: ModelProvider, model: Model, inSplitView: Bool, sessionID: String, localModelID: String? = nil) -> PiLoop {
         let changedWorkspace = loop.map { $0.inSplitView != inSplitView } ?? false
         if let loop, loop.provider == provider, loop.model.id == model.id,
            loop.model.baseUrl == model.baseUrl, loop.model.provider == model.provider, loop.model.api == model.api,
-           loop.model.reasoning == model.reasoning, loop.hasCurrentCustomBackups, loop.sessionID == sessionID,
+           loop.model.reasoning == model.reasoning, loop.localModelID == localModelID, loop.hasCurrentCustomBackups, loop.sessionID == sessionID,
            !changedWorkspace { return loop }
         // A different workspace starts without old screen evidence.
         let next = PiLoop(provider: provider, model: model, sessionID: sessionID,
@@ -1137,7 +1156,8 @@ final class ChatModel {
                                                    includeMemoryAttribution: true,
                                                    includeAskUser: asks && !inSplitView,
                                                    resultCardMode: .all),
-                          inSplitView: inSplitView, carrying: changedWorkspace ? [] : loop?.messages ?? []) { [weak self] call in
+                          inSplitView: inSplitView, carrying: changedWorkspace ? [] : loop?.messages ?? [],
+                          localModelID: localModelID) { [weak self] call in
             guard let self else { return PokiCore.ToolAnswer(text: "Task stopped. Action not executed.", jpeg: nil, isError: true) }
             return await self.perform(call)
         }

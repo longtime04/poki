@@ -1,3 +1,16 @@
+# Poki 本地模型增强版
+
+在 Poki 里直接跑本地大模型：新增 Qwen3-VL-4B（破解版，MLX 4bit）本地模型选项，并开放本地模型挂「聊天」角色——聊天、决策、感知全在 iPhone 本机完成，不依赖云端模型账号，也不用跨 App 调 API。第一期决策仍读屏文字、不看截图；视觉模型看截图接管决策为后续计划。
+
+## 来源与署名
+
+- 基于 [Poki](https://github.com/JosssphZhou/poki)（JosssphZhou/poki，v0.5.2）修改，遵循 **AGPL-3.0** 许可（见 [LICENSE](LICENSE)），保留上游版权声明。
+- 本地模型选型参考 [PocketPal AI](https://github.com/a-ghorbani/pocketpal-ai)（a-ghorbani/pocketpal-ai，MIT）的模型方案。
+- 模型：Huihui Qwen3-VL-4B Instruct abliterated 的 MLX 4bit 转换，取自 Hugging Face 仓 `EZCon/Huihui-Qwen3-VL-4B-Instruct-abliterated-4bit-mlx`，钉死 revision `37873a4d08c743a65c21d2071abe79497c00ec1d`；原权重出自 `huihui-ai/Huihui-Qwen3-VL-4B-Instruct-abliterated`。
+- 本增强版全程由 Muse 制作。
+
+---
+
 <p align="center">
   <a href="https://poki.bot"><img src="docs/images/poki-hero.gif" width="100%" alt="Poki uses your iPhone like you do. An agent that taps, types and swipes on your real iPhone."></a>
 </p>

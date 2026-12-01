@@ -1,6 +1,102 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "iPhone with 8 GB of Memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存为 8 GB 的 iPhone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶體為 8 GB 的 iPhone"
+          }
+        }
+      }
+    },
+    "This model is on this iPhone and runs here. Choose it under Chat, Decisions or Senses on the Models page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个模型已在这台 iPhone 上并在本机运行。在「模型」页的聊天、决策或感知里选它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個模型已在這台 iPhone 上並在本機運行。在「模型」頁的聊天、決策或感知裡選它。"
+          }
+        }
+      }
+    },
+    "Local models can be used for Chat, for decisions and for Senses, which reads the screen and checks privacy on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型可用于聊天、决策和感知；感知会在这台 iPhone 上读屏并检查隐私。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型可用於聊天、決策和感知；感知會在這台 iPhone 上讀屏並檢查隱私。"
+          }
+        }
+      }
+    },
+    "The local model is not ready. Download it in Settings, then Models, then Local." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型还没准备好。去「设置 → 模型 → 本地」下载它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型還沒準備好。去「設定 → 模型 → 本地」下載它。"
+          }
+        }
+      }
+    },
+    "The local model could not answer. Tap Try Again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型没能回答。点「再试一次」。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型沒能回答。點「再試一次」。"
+          }
+        }
+      }
+    },
+    "The local model could not answer. %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型没能回答。%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型沒能回答。%@"
+          }
+        }
+      }
+    },
     "Tap Poki" : {
       "localizations" : {
         "zh-Hans" : {

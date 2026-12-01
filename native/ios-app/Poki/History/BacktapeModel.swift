@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import Observation
 import UIKit
@@ -5,6 +6,12 @@ import UIKit
 import MLXLLM
 import MLXLMCommon
 import Tokenizers
+#endif
+#if canImport(MLXVLM)
+import MLXVLM
+#endif
+#if canImport(MLX)
+import MLX
 #endif
 
 /// The model the owner downloads to this iPhone (the owner, 2026-11-15 and 2026-11-18). It can be the
@@ -43,25 +50,47 @@ final class BacktapeModel {
         let revision: String
         let files: [String]
         let sizes: [Int64]
+        /// A vision-language model: loaded through MLXVLM, and it can be given pictures.
+        let vision: Bool
+        /// The least physical memory (bytes) an iPhone needs to run this model beside the app.
+        let minMemory: UInt64
         var bytes: Int64 { sizes.reduce(0, +) }
+
+        func fits(memory: UInt64) -> Bool { memory >= minMemory }
+        var supportedHere: Bool { fits(memory: ProcessInfo.processInfo.physicalMemory) }
     }
 
-    /// Both Apache 2.0, 4-bit, from mlx-community on Hugging Face (the owner, 2026-11-15: let people
-    /// choose between Qwen 3 and Qwen 3.5).
+    /// The two Qwen text models are Apache 2.0, 4-bit, from mlx-community on Hugging Face (the
+    /// owner, 2026-11-15: let people choose between Qwen 3 and Qwen 3.5). The Qwen3-VL 4B is the
+    /// abliterated Huihui weights converted to MLX 4-bit (EZCon on Hugging Face): it can also be
+    /// given pictures, and it chats, so it needs an iPhone with 8 GB of memory.
     static let choices: [Choice] = [
         Choice(
             id: "qwen3", name: "Qwen 3 1.7B", repo: "mlx-community/Qwen3-1.7B-4bit",
             revision: "3b1b1768f8f8cf8351c712464f906e86c2b8269e",
             files: ["config.json", "added_tokens.json", "special_tokens_map.json", "tokenizer_config.json",
                     "model.safetensors.index.json", "merges.txt", "vocab.json", "tokenizer.json", "model.safetensors"],
-            sizes: [937, 707, 613, 9_706, 49_731, 1_671_853, 2_776_833, 11_422_654, 968_080_210]
+            sizes: [937, 707, 613, 9_706, 49_731, 1_671_853, 2_776_833, 11_422_654, 968_080_210],
+            vision: false, minMemory: 5_500_000_000
         ),
         Choice(
             id: "qwen35", name: "Qwen 3.5 2B", repo: "mlx-community/Qwen3.5-2B-4bit",
             revision: "674aaa7240b91e8012fcad5d791b7dfe5ba90207",
             files: ["config.json", "tokenizer_config.json", "chat_template.jinja", "model.safetensors.index.json",
                     "vocab.json", "tokenizer.json", "model.safetensors"],
-            sizes: [3_113, 1_139, 7_755, 81_722, 6_722_759, 19_989_343, 1_722_271_785]
+            sizes: [3_113, 1_139, 7_755, 81_722, 6_722_759, 19_989_343, 1_722_271_785],
+            vision: false, minMemory: 5_500_000_000
+        ),
+        Choice(
+            id: "qwen3vl4b", name: "Qwen3-VL 4B 破解版", repo: "EZCon/Huihui-Qwen3-VL-4B-Instruct-abliterated-4bit-mlx",
+            revision: "37873a4d08c743a65c21d2071abe79497c00ec1d",
+            files: ["config.json", "added_tokens.json", "chat_template.jinja", "generation_config.json",
+                    "merges.txt", "model.safetensors", "model.safetensors.index.json", "preprocessor_config.json",
+                    "processor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json",
+                    "video_preprocessor_config.json", "vocab.json"],
+            sizes: [2_457, 707, 5_292, 213, 1_671_853, 3_093_767_521, 99_972, 782, 989, 613,
+                    11_422_650, 418, 817, 2_776_833],
+            vision: true, minMemory: 7_000_000_000
         ),
     ]
 
@@ -108,7 +137,8 @@ final class BacktapeModel {
     /// goes on after them.
     private(set) var kept: Int64 = 0
     private var job: Task<Void, Never>?
-    private var last: Task<String?, Never>?
+    /// The run queued last: every run waits for the one before it.
+    private var gate: Task<Void, Never>?
     /// Counts every switch and removal of the model. An answer asked under an earlier count is stale
     /// and is dropped.
     private var epoch = 0
@@ -295,34 +325,65 @@ final class BacktapeModel {
     /// caller stops waiting (a decision's deadline cancels its task), the run is stopped too, so the
     /// next one does not wait behind an answer nobody reads.
     func respond(to text: String, instructions: String, maxTokens: Int = 240, temperature: Float = 0.3) async -> String? {
-        let previous = last
         let asked = epoch
-        let task = Task<String?, Never> { [weak self] in
-            _ = await previous?.value
-            guard !Task.isCancelled, let self, self.epoch == asked else { return nil }
-            let answer = await self.run(text, instructions: instructions, maxTokens: maxTokens, temperature: temperature)
-            guard !Task.isCancelled, self.epoch == asked else { return nil }
-            return answer
+        var result: String?
+        let task = enqueue { [weak self] in
+            guard let self, self.epoch == asked, !Task.isCancelled else { return }
+            result = await self.run(text, instructions: instructions, maxTokens: maxTokens, temperature: temperature)
+            if self.epoch != asked { result = nil }
         }
-        last = task
-        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        return await withTaskCancellationHandler {
+            await task.value
+            return result
+        } onCancel: { task.cancel() }
+    }
+
+    /// Runs `work` after every run queued before it, so the model never runs twice at once.
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let previous = gate
+        let task = Task { @MainActor in
+            _ = await previous?.value
+            await work()
+        }
+        gate = task
+        return task
+    }
+
+    /// The loaded weights for the picked model, loading them when they are not here. A vision
+    /// model loads through MLXVLM; the text models through MLXLLM, as before.
+    private func container() async throws -> ModelContainer? {
+        #if canImport(MLXLLM)
+        guard ready, choice.supportedHere else { return nil }
+        let revision = choice.revision, asked = epoch
+        if let loaded, loaded.revision == revision { return loaded.container }
+        loaded = nil
+        #if canImport(MLX)
+        // The 4B weights beside the app leave little room for a GPU cache: keep it small.
+        MLX.Memory.cacheLimit = 256 * 1024 * 1024
+        #endif
+        let model: ModelContainer
+        if choice.vision {
+            #if canImport(MLXVLM)
+            model = try await VLMModelFactory.shared.loadContainer(from: folder, using: BacktapeTokenizerLoader())
+            #else
+            return nil
+            #endif
+        } else {
+            model = try await LLMModelFactory.shared.loadContainer(from: folder, using: BacktapeTokenizerLoader())
+        }
+        // Switched or removed while it loaded: these weights are not the picked model's.
+        guard epoch == asked, choice.revision == revision, ready else { return nil }
+        loaded = (revision, model)
+        return model
+        #else
+        return nil
+        #endif
     }
 
     private func run(_ text: String, instructions: String, maxTokens: Int, temperature: Float) async -> String? {
         #if canImport(MLXLLM)
-        guard ready, Self.supported else { return nil }
-        let revision = choice.revision, asked = epoch
         do {
-            let model: ModelContainer
-            if let loaded, loaded.revision == revision {
-                model = loaded.container
-            } else {
-                loaded = nil
-                model = try await LLMModelFactory.shared.loadContainer(from: folder, using: BacktapeTokenizerLoader())
-                // Switched or removed while it loaded: these weights are not the picked model's.
-                guard epoch == asked, choice.revision == revision, ready else { return nil }
-                loaded = (revision, model)
-            }
+            guard let model = try await container() else { return nil }
             // The words come as they are written, so a cancelled run ends at the next one: ending the
             // stream stops the model.
             let generation = Task.detached(priority: .utility) { () throws -> String in
@@ -354,6 +415,105 @@ final class BacktapeModel {
         return nil
         #endif
     }
+
+    /// A streamed chat answer on this phone: the conversation so far (the system words first, then
+    /// the turns, the owner's last message last) is replayed to the model and its answer comes back
+    /// piece by piece. Pictures ride with the message that carried them when the picked model can
+    /// see; a text model is given the words only. Older turns are dropped past a fixed budget so a
+    /// long chat stays within what the phone can hold.
+    func streamChat(messages: [LocalChatMessage], maxTokens: Int = 1024, temperature: Float = 0.7) -> AsyncThrowingStream<String, Error> {
+        let asked = epoch
+        return AsyncThrowingStream { continuation in
+            let task = enqueue { [weak self] in
+                guard let self, self.epoch == asked else { continuation.finish(); return }
+                do {
+                    try await self.chat(messages: messages, maxTokens: maxTokens, temperature: temperature) { piece in
+                        continuation.yield(piece)
+                    }
+                    continuation.finish()
+                } catch is CancellationError {
+                    continuation.finish(throwing: CancellationError())
+                } catch {
+                    AppLog.shared.add("chat", "local chat failed: \(error.localizedDescription)")
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func chat(messages: [LocalChatMessage], maxTokens: Int, temperature: Float,
+                      yield: @escaping @Sendable (String) -> Void) async throws {
+        #if canImport(MLXLLM)
+        guard let model = try await container() else { throw LocalChatError.notReady }
+        let vision = choice.vision
+        let generation = Task.detached(priority: .utility) {
+            let system = messages.filter { $0.role == .system }.map(\.text).joined(separator: "\n\n")
+            var turns = messages.filter { $0.role != .system }
+            guard let last = turns.last else { throw LocalChatError.notReady }
+            turns.removeLast()
+            let session = ChatSession(
+                model,
+                instructions: system.isEmpty ? nil : system,
+                history: Self.trimmed(turns).map { Self.chatMessage($0, vision: vision) },
+                generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: temperature),
+                additionalContext: ["enable_thinking": false]
+            )
+            for try await piece in session.streamResponse(to: [Self.chatMessage(last, vision: vision)]) {
+                try Task.checkCancellation()
+                yield(piece)
+            }
+            try Task.checkCancellation()
+        }
+        try await withTaskCancellationHandler { try await generation.value } onCancel: { generation.cancel() }
+        #else
+        throw LocalChatError.notReady
+        #endif
+    }
+
+    /// The newest turns that fit the chat budget, oldest first. The budget counts characters
+    /// (a picture counts as a thousand), which keeps the replayed history near four thousand
+    /// tokens on a phone that also holds the weights.
+    nonisolated static func trimmed(_ messages: [LocalChatMessage]) -> [LocalChatMessage] {
+        var budget = 9_000
+        var kept: [LocalChatMessage] = []
+        for message in messages.reversed() {
+            budget -= message.text.count + message.images.count * 1_000
+            if budget < 0, kept.count >= 2 { break }
+            kept.append(message)
+        }
+        return kept.reversed()
+    }
+
+    #if canImport(MLXLLM)
+    private nonisolated static func chatMessage(_ message: LocalChatMessage, vision: Bool) -> Chat.Message {
+        let images: [UserInput.Image] = vision
+            ? message.images.compactMap { CIImage(data: $0).map { UserInput.Image.ciImage($0) } }
+            : []
+        switch message.role {
+        case .system: return .system(message.text)
+        case .user: return .user(message.text, images: images)
+        case .assistant: return .assistant(message.text)
+        case .tool: return .tool(message.text)
+        }
+    }
+    #endif
+}
+
+/// One message of a chat with the local model, in the words the chat already holds: no MLX types,
+/// so the chat side can build these without importing the engine.
+struct LocalChatMessage: Sendable, Equatable {
+    enum Role: Sendable { case system, user, assistant, tool }
+    var role: Role
+    var text: String
+    /// The pictures that came with the message, as JPEG data. A text model never sees them.
+    var images: [Data] = []
+}
+
+/// Why a local chat answer could not start.
+enum LocalChatError: Error {
+    /// The picked model is not downloaded, or this iPhone cannot run it.
+    case notReady
 }
 
 /// Counts the bytes of the download in flight. The session hands over the task as it starts, and
