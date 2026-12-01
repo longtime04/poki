@@ -63,6 +63,34 @@ enum QuickFixes {
         }
     }
 
+    private static let downloadedModelKey = "quickFixes.downloadedModel"
+
+    /// Which downloaded model decides, by its choice id, while the pick is a downloaded one.
+    static var downloadedModelID: String? {
+        get { UserDefaults.standard.string(forKey: downloadedModelKey) }
+        set {
+            if let newValue { UserDefaults.standard.set(newValue, forKey: downloadedModelKey) }
+            else { UserDefaults.standard.removeObject(forKey: downloadedModelKey) }
+        }
+    }
+
+    /// Picks a downloaded model as the decision model.
+    static func setDownloaded(_ id: String) {
+        downloadedModelID = id
+        choice = .downloaded
+    }
+
+    /// The downloaded model that decides: the picked one while it is on the phone; a pick made
+    /// before models were told apart falls back to the model that was kept, then to any ready one.
+    @MainActor static var downloadedModel: BacktapeModel.Choice? {
+        let model = BacktapeModel.shared
+        if let id = downloadedModelID, let picked = BacktapeModel.choices.first(where: { $0.id == id }), model.isReady(picked) {
+            return picked
+        }
+        if model.isReady(model.choice) { return model.choice }
+        return model.readyChoices.first
+    }
+
     private static let accountProviderKey = "quickFixes.account.provider"
     private static let accountModelKey = "quickFixes.account.model"
 
@@ -129,15 +157,18 @@ enum OnDeviceDecisions {
     /// The downloaded model's name once it is on the phone and can run; nil until then.
     @MainActor
     static var downloadedName: String? {
-        BacktapeModel.supported && BacktapeModel.shared.ready ? BacktapeModel.shared.choice.name : nil
+        QuickFixes.downloadedModel?.name
     }
 
     /// The downloaded model as the decider. Its files are checked when it is asked: a model removed
-    /// since gives no answer, which is an error and never a guess.
+    /// since gives no answer, which is an error and never a guess. Which model decides is read at
+    /// each ask, so a switch takes effect without rebuilding the decider.
     static var downloaded: PromptDecider? {
         guard BacktapeModel.supported else { return nil }
         return PromptDecider(name: "downloaded model", maxState: 5000, patience: 15) { prompt, instructions in
-            await BacktapeModel.shared.respond(to: prompt, instructions: instructions, maxTokens: 160, temperature: 0)
+            let id = await MainActor.run { QuickFixes.downloadedModel?.id }
+            guard let id else { return nil }
+            return await BacktapeModel.shared.respond(to: prompt, instructions: instructions, modelID: id, maxTokens: 160, temperature: 0)
         }
     }
 

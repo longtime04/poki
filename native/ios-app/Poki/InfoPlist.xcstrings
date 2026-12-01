@@ -200,19 +200,43 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki listens when you talk in Voice and sends the audio to OpenAI to understand your request."
+            "value" : "Poki listens when you talk in Voice and uses speech recognition to understand your request. With a downloaded local model, Poki answers on this iPhone; recognition uses on-device recognition when available."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在“语音”中与 Poki 交谈时，Poki 会收音并将音频发给 OpenAI 以理解你的请求。"
+            "value" : "你在“语音”中与 Poki 交谈时，Poki 会收音并用语音识别理解你的请求。使用已下载的本地模型时，Poki 在这台 iPhone 上回答；可用时使用设备端识别。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在「語音」中與 Poki 交談時，Poki 會收音並將音訊傳送給 OpenAI 以理解你的請求。"
+            "value" : "你在「語音」中與 Poki 交談時，Poki 會收音並用語音辨識理解你的請求。使用已下載的本機模型時，Poki 在這台 iPhone 上回答；可用時使用裝置端辨識。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Info.plist",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki uses speech recognition for dictation, to transcribe app audio on this iPhone, and to turn your recording into a text task if live voice can’t connect."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 使用语音识别进行听写、在这台 iPhone 上转写应用音频，并在实时语音无法连接时把你的录音转成文字任务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 使用語音辨識進行聽寫、在這台 iPhone 上轉寫 App 音訊，並在即時語音無法連線時把你的錄音轉成文字任務。"
           }
         }
       }

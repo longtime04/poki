@@ -264,10 +264,11 @@ struct PokiDetailsView: View {
         }
     }
 
-    private var hasModel: Bool { isSample || ModelKeys.hasUsableKey(in: model.storage) }
+    private var availability: ChatAvailability { ChatAvailability.current(in: model.storage) }
+    private var hasModel: Bool { isSample || availability.canReply }
     private var brainValue: String {
         if isSample { return "GPT-6.1 Terra" }
-        return hasModel ? ModelKeys.selectedModelName(in: model.storage) : AppLocalization.text(LocalizedStringResource("Add Model"))
+        return availability.currentModelName(in: model.storage) ?? AppLocalization.text(LocalizedStringResource("Add Model"))
     }
 
     private var connectorsValue: String? {

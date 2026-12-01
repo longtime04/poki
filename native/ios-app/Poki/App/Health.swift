@@ -314,7 +314,10 @@ struct Issue: Identifiable {
         if !model.sessionOn, model.cellularNeedsWiFi {
             out.append(Issue(id: "cellular", title: AppLocalization.text(LocalizedStringResource("Connect to Wi-Fi first")), text: LoopbackMonitor.needsWiFi, fix: .none))
         }
-        if let problem = model.problem, !model.suppressesLoopbackProblem(problem) {
+        // The relay address only matters to agents on a computer: once the chat can reply on
+        // this iPhone (a local model, or an account), a stale "enter your relay" is not an issue.
+        let staleRelay = model.problem == AppModel.noRelay && ChatAvailability.current(in: model.storage).canReply
+        if let problem = model.problem, !staleRelay, !model.suppressesLoopbackProblem(problem) {
             out.append(Issue(id: "problem", title: AppLocalization.text(LocalizedStringResource("Needs attention")), text: local(problem), fix: problem.contains("Pair") || problem.contains("disk image") || problem.contains("Setup") ? .setup : .none))
         }
         if let problem = model.activityProblem {

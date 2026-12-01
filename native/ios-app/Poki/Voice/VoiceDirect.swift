@@ -119,7 +119,7 @@ enum VoiceDirect {
     /// Dictation into the chat works with any model the chat can use.
     static var canDictate: Bool { canDictate(in: .live) }
 
-    static func canDictate(in storage: PokiStorage = .live) -> Bool { ModelKeys.hasUsableKey(in: storage) }
+    static func canDictate(in storage: PokiStorage = .live) -> Bool { ChatAvailability.current(in: storage).canReply }
 
     /// Poki's interface language, named in English ("Chinese, Simplified"): the language Poki speaks
     /// from its first sentence. The owner picks it in Poki (it can differ from the iPhone's own).
@@ -406,10 +406,26 @@ final class Dictation: NSObject, AVSpeechSynthesizerDelegate {
         return speech && microphone
     }
 
+    /// Poki's interface language as a speech locale: recognition and reading follow the
+    /// language the owner reads Poki in, not the iPhone's own.
+    static var speechLocale: String {
+        switch AppLocalization.language {
+        case "zh-Hans": "zh-CN"
+        case "zh-Hant": "zh-TW"
+        case "en": "en-US"
+        default: AppLocalization.language
+        }
+    }
+
+    /// The recognizer for Poki's language, falling back to the iPhone's own.
+    static func recognizer() -> SFSpeechRecognizer? {
+        SFSpeechRecognizer(locale: Locale(identifier: speechLocale)) ?? SFSpeechRecognizer()
+    }
+
     /// A failed network connection's recording stays on this iPhone.
     static func transcribeLocally(_ audio: AVAudioPCMBuffer) async throws -> String {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized,
-              let recognizer = SFSpeechRecognizer(), recognizer.isAvailable,
+              let recognizer = recognizer(), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { return "" }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
@@ -440,7 +456,7 @@ final class Dictation: NSObject, AVSpeechSynthesizerDelegate {
     func listen() throws {
         speaker.stopSpeaking(at: .immediate)
         heard = ""
-        guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else { throw VoiceError.realtime(0, AppLocalization.text(LocalizedStringResource("Speech recognition is not available right now."))) }
+        guard let recognizer = Self.recognizer(), recognizer.isAvailable else { throw VoiceError.realtime(0, AppLocalization.text(LocalizedStringResource("Speech recognition is not available right now."))) }
         let audio = AVAudioSession.sharedInstance()
         try audio.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .duckOthers])
         try audio.setActive(true)
@@ -509,9 +525,22 @@ final class Dictation: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     func speak(_ text: String) {
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
+        let utterance = AVSpeechUtterance(string: Self.spokenWords(text))
+        utterance.voice = AVSpeechSynthesisVoice(language: Self.speechLocale)
+            ?? AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
         speaker.speak(utterance)
+    }
+
+    /// A reply as it should sound: markdown marks and link syntax read aloud are noise.
+    static func spokenWords(_ text: String) -> String {
+        var out = text
+        out = out.replacingOccurrences(of: "**", with: "")
+        out = out.replacingOccurrences(of: "__", with: "")
+        out = out.replacingOccurrences(of: "`", with: "")
+        out = out.replacingOccurrences(of: #"\[([^\]]+)\]\([^)]+\)"#, with: "$1", options: .regularExpression)
+        out = out.replacingOccurrences(of: #"(?m)^#{1,6}\s*"#, with: "", options: .regularExpression)
+        out = out.replacingOccurrences(of: #"(?m)^\s*[-*+]\s+"#, with: "", options: .regularExpression)
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func speakAndWait(_ text: String) async {

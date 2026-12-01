@@ -812,12 +812,15 @@ final class ChatModel {
         waitingForSplitView = false
         if kind == .poki { Haptics.sent() }
         // Chat on the model on this phone needs no key and no address; it does need the model
-        // downloaded and this iPhone able to run it.
-        let local = LocalChatPick.stored
-        if let local, !local.onPhone {
-            add(.poki(AppLocalization.text("The local model is not ready. Download it in Settings, then Models, then Local.")))
+        // downloaded and this iPhone able to run it. One judgement (ChatAvailability) decides:
+        // a ready local model replies, a picked-but-missing one says so, and only with neither
+        // a local model nor an account does Poki ask for a key.
+        let availability = ChatAvailability.current()
+        if case .localNotReady = availability {
+            add(.poki(AppLocalization.text(LocalizedStringResource("The local model is not ready yet. Download it or choose another model."))))
             return nil
         }
+        let local = availability.localModel
         let provider = ModelKeys.selectedProvider
         let key = ModelKeys.key(provider)
         let available = provider.signsIn ? ChatGPTAccount.signedIn : key != nil || provider == .custom && ModelKeys.hasUsableKey

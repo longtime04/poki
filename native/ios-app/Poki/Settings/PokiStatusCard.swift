@@ -131,8 +131,19 @@ struct PokiMenu<Face: View>: View {
         _ = modelVersion
 
         var primaryItems: [UIMenuElement] = []
-        if ModelKeys.hasUsableKey(in: model.storage) {
+        let availability = ChatAvailability.current(in: model.storage)
+        if availability.canReply {
             var providerMenus: [UIMenu] = []
+            // The downloaded models on this iPhone, beside the accounts: picking one makes it
+            // the chat's model, with no key involved.
+            if model.storage.defaults === UserDefaults.standard, !BacktapeModel.shared.readyChoices.isEmpty {
+                let localActions = BacktapeModel.shared.readyChoices.map { choice in
+                    UIAction(title: choice.name, state: availability.localModel == .downloaded(choice.id) ? .on : .off) { _ in
+                        ModelPicks.pick(.local(.downloaded(choice.id)), for: .chat)
+                    }
+                }
+                providerMenus.append(UIMenu(title: AppLocalization.text("Local"), options: .displayInline, children: localActions))
+            }
             for provider in providers {
                 let choices = ModelCatalog.available(provider, storage: model.storage)
                 if provider == .custom {
@@ -152,7 +163,7 @@ struct PokiMenu<Face: View>: View {
             }
             let modelMenu = UIMenu(
                 title: AppLocalization.text("Model"),
-                subtitle: ModelKeys.selectedModelName(in: model.storage),
+                subtitle: availability.currentModelName(in: model.storage) ?? ModelKeys.selectedModelName(in: model.storage),
                 image: UIImage(systemName: "sparkles"),
                 children: providerMenus
             )
@@ -210,7 +221,8 @@ struct PokiMenu<Face: View>: View {
 
     private func nativeModelGroup(_ title: String, provider: ModelProvider, choices: [ChatModelChoice]) -> UIMenu {
         let actions = choices.map { choice in
-            let chosen = ModelKeys.selectedProvider(in: model.storage) == provider && ModelKeys.selectedModel(in: model.storage) == choice.id
+            let chosen = ChatAvailability.current(in: model.storage) == .cloudReady
+                && ModelKeys.selectedProvider(in: model.storage) == provider && ModelKeys.selectedModel(in: model.storage) == choice.id
             return UIAction(title: choice.name, state: chosen ? .on : .off) { _ in
                 pick(provider, choice.id)
             }
@@ -230,7 +242,13 @@ struct PokiMenu<Face: View>: View {
     }
 
     private func pick(_ provider: ModelProvider, _ id: String) {
-        ModelKeys.choose(provider, model: id, in: model.storage)
+        // On the live storage the pick goes through ModelPicks, so choosing an account also
+        // puts down a local chat pick; a test's storage keeps its own keys.
+        if model.storage.defaults === UserDefaults.standard {
+            ModelPicks.pick(.account(provider, id), for: .chat)
+        } else {
+            ModelKeys.choose(provider, model: id, in: model.storage)
+        }
     }
 }
 

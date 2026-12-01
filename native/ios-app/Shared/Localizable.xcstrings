@@ -50277,6 +50277,470 @@
           }
         }
       }
+    },
+    "The local model is not ready yet. Download it or choose another model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型还没准备好。请下载它，或选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機模型尚未準備好。請下載它，或選擇其他模型。"
+          }
+        }
+      }
+    },
+    "Local Model Not Ready" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型未就绪"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機模型未就緒"
+          }
+        }
+      }
+    },
+    "Open Models" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开模型页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟模型頁"
+          }
+        }
+      }
+    },
+    "Open Models ›" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开模型页 ›"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟模型頁 ›"
+          }
+        }
+      }
+    },
+    "Downloaded models are kept side by side. What a local model is asked never leaves the phone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载的模型可以共存。本地模型处理的内容不会离开这台 iPhone。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載的模型可以共存。本機模型處理的內容不會離開這台 iPhone。"
+          }
+        }
+      }
+    },
+    "Models are kept side by side: downloading this one keeps the others. You can also import a model zip from Files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型可以共存：下载这个不会删除其他模型。你也可以从“文件”导入模型 zip 包。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型可以共存：下載這個不會刪除其他模型。你也可以從「檔案」匯入模型 zip 檔。"
+          }
+        }
+      }
+    },
+    "Import Model from Files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件导入模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從檔案匯入模型"
+          }
+        }
+      }
+    },
+    "Import a zip that contains this model’s files, at the top level or in one folder. Poki checks every file’s size before using it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入包含此模型文件的 zip 包（文件放在顶层或一个文件夹里）。Poki 会逐个校验文件大小后才使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入包含此模型檔案的 zip 檔（檔案放在頂層或一個資料夾裡）。Poki 會逐個核對檔案大小後才使用。"
+          }
+        }
+      }
+    },
+    "Use For" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於"
+          }
+        }
+      }
+    },
+    "Use for Chat" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于聊天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於聊天"
+          }
+        }
+      }
+    },
+    "Use for Decisions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于决策"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於決策"
+          }
+        }
+      }
+    },
+    "Use for Senses" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于感知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於感知"
+          }
+        }
+      }
+    },
+    "iPhone with 4 GB of Memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存为 4 GB 的 iPhone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶體為 4 GB 的 iPhone"
+          }
+        }
+      }
+    },
+    "Downloading from %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在从 %@ 下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在從 %@ 下載"
+          }
+        }
+      }
+    },
+    "Switching download source…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在切换下载源…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在切換下載來源…"
+          }
+        }
+      }
+    },
+    "Checking files…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在校验文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在核對檔案…"
+          }
+        }
+      }
+    },
+    "The download stopped because neither download source sent any data. The part already downloaded is kept. Try again, or import the model from Files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载已停止：两个下载源都没有传来数据。已下载的部分会保留。请重试，或从“文件”导入模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載已停止：兩個下載來源都沒有傳來資料。已下載的部分會保留。請重試，或從「檔案」匯入模型。"
+          }
+        }
+      }
+    },
+    "This model is on this iPhone and runs here. Choose it under Chat, Decisions or Senses on the Models page, or put it on a use above." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个模型已在这台 iPhone 上并在本机运行。在模型页的聊天、决策或感知里选它，或在上面直接指派用途。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個模型已在這台 iPhone 上並在本機運行。在模型頁的聊天、決策或感知裡選它，或在上面直接指派用途。"
+          }
+        }
+      }
+    },
+    "Importing…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯入…"
+          }
+        }
+      }
+    },
+    "Could Not Import Model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯入模型"
+          }
+        }
+      }
+    },
+    "Local Voice" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地语音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機語音"
+          }
+        }
+      }
+    },
+    "In the chat, the waveform button starts a turn-by-turn voice conversation with the local model: Poki listens, answers on this iPhone and reads the answer aloud. No model key is needed. Press and hold to talk; while Poki is reading, press again to interrupt it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在聊天里点波形按钮，即可用本地模型开始一问一答的语音对话：Poki 在这台 iPhone 上听、回答并朗读，不需要模型密钥。按住说话；Poki 朗读时再按一次即可打断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在聊天裡點波形按鈕，即可用本機模型開始一問一答的語音對話：Poki 在這台 iPhone 上聽、回答並朗讀，不需要模型金鑰。按住說話；Poki 朗讀時再按一次即可打斷。"
+          }
+        }
+      }
+    },
+    "The local model repeated the same output, so I stopped. Tell me how to go on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型重复输出同一内容，我已停止。请告诉我接下来怎么做。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機模型重複輸出同一內容，我已停止。請告訴我接下來怎麼做。"
+          }
+        }
+      }
+    },
+    "The local model repeated the previous step, so I stopped. Tell me how to go on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型重复了上一步动作，我已停止。请告诉我接下来怎么做。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機模型重複了上一步動作，我已停止。請告訴我接下來怎麼做。"
+          }
+        }
+      }
+    },
+    "The local model produced a tool call I could not read, so I stopped. Please try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地模型生成的工具调用无法解析，我已停止。请再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機模型產生的工具呼叫無法解析，我已停止。請再試一次。"
+          }
+        }
+      }
+    },
+    "Add an account, or download a local model. One model is enough." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加一个账户，或下载一个本地模型。一个模型就够了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增一個帳號，或下載一個本機模型。一個模型就夠了。"
+          }
+        }
+      }
+    },
+    "Poki could not read that zip file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 无法读取这个 zip 文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 無法讀取這個 zip 檔。"
+          }
+        }
+      }
+    },
+    "The zip is missing model files: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zip 包缺少模型文件：%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zip 檔缺少模型檔案：%@。"
+          }
+        }
+      }
+    },
+    "These model files have the wrong size: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些模型文件大小不对：%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些模型檔案大小不對：%@。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

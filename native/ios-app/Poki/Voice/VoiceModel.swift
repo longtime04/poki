@@ -709,6 +709,19 @@ final class VoiceModel {
     /// Without one, voice is dictation into the message field, turn by turn.
     var canTalkLive: Bool { usesChatGPTSubscription || VoiceDirect.apiKey(in: storage) != nil || bridge != nil || rehearsing }
 
+    /// A turn-by-turn voice conversation on this iPhone alone: system recognition hears, the
+    /// downloaded local model answers, the system voice reads it aloud. No key, no account.
+    var canTalkLocally: Bool {
+        if case .localReady = ChatAvailability.current(in: storage) { return true }
+        return false
+    }
+
+    /// The local model a local voice conversation runs on.
+    var localModelName: String? {
+        if case .localReady(let model) = ChatAvailability.current(in: storage) { return model.name }
+        return nil
+    }
+
     var usesChatGPTSubscription: Bool { hasSubscriptionBridge && ModelKeys.selectedProvider(in: storage) == .chatgpt && ChatGPTAccount.isSignedIn(storage: storage) }
 
     /// Talk with Poki was asked for with no live voice (no OpenAI key, no voice bridge), from the message
@@ -765,7 +778,7 @@ final class VoiceModel {
         if case .custom = VoiceDirect.account(in: storage) { return AppLocalization.text(LocalizedStringResource("\(VoiceDirect.settingsAccount(in: storage).name(in: storage)), straight from this iPhone")) }
         if VoiceDirect.apiKey(in: storage) != nil { return AppLocalization.text(LocalizedStringResource("Your OpenAI key, straight from this iPhone")) }
         if let bridge { return AppLocalization.text(LocalizedStringResource("Voice bridge at \(bridge.display)")) }
-        if VoiceDirect.canDictate(in: storage) { return AppLocalization.text(LocalizedStringResource("Dictation to \(ModelKeys.selectedModelName(in: storage)); Poki reads the answer aloud")) }
+        if VoiceDirect.canDictate(in: storage) { return AppLocalization.text(LocalizedStringResource("Dictation to \(ChatAvailability.current(in: storage).currentModelName(in: storage) ?? ModelKeys.selectedModelName(in: storage)); Poki reads the answer aloud")) }
         return AppLocalization.text(LocalizedStringResource("Not set up"))
     }
 
@@ -1626,7 +1639,7 @@ final class VoiceModel {
                 ?? AppLocalization.text(LocalizedStringResource("Done."))
             lines.append(VoiceLine(role: .poki, text: reply))
             phase = .speaking
-            dictation.speak(reply.replacingOccurrences(of: "**", with: ""))
+            dictation.speak(reply)
         }
     }
 

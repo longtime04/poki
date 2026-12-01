@@ -29,7 +29,7 @@ enum SetupItem: Hashable {
         switch self {
         case .step(let step): !model.stepReadyForUse(step)
         case .shortcut: !HistoryReconnect.shared.isSetUp
-        case .models: !ModelKeys.hasUsableKey
+        case .models: !ChatAvailability.current().canReply
         case .features: false
         case .appleAccount: model.signer.needsAppleAccountForRenewal
         }
@@ -47,8 +47,8 @@ struct SetupSections: View {
     /// On the Setup page: Guide Me under the card, which walks the list one page at a time.
     var guideMe = false
 
-    @State private var hasModel = ModelKeys.hasUsableKey
-    @State private var modelName = ModelKeys.selectedModelName
+    @State private var hasModel = ChatAvailability.current().canReply
+    @State private var modelName = ChatAvailability.current().currentModelName ?? ModelKeys.selectedModelName
     /// Nil until the card is opened or closed by hand: open while a step is missing, closed once all are done.
     @State private var stepsOpen: Bool?
 
@@ -163,8 +163,9 @@ struct SetupSections: View {
     }
 
     private func refresh() {
-        hasModel = ModelKeys.hasUsableKey
-        modelName = ModelKeys.selectedModelName
+        let availability = ChatAvailability.current()
+        hasModel = availability.canReply
+        modelName = availability.currentModelName ?? ModelKeys.selectedModelName
     }
 }
 
@@ -198,7 +199,9 @@ struct WelcomePanel: View {
     @Binding var path: NavigationPath
     var finish: () -> Void
 
-    @State private var hasModel = ModelKeys.hasUsableKey
+    @State private var availability = ChatAvailability.current()
+
+    private var hasModel: Bool { availability.canReply }
 
     static var voiceAllowedNow: Bool {
         AVAudioApplication.shared.recordPermission == .granted && SFSpeechRecognizer.authorizationStatus() == .authorized
@@ -219,8 +222,8 @@ struct WelcomePanel: View {
         // edge instead of showing through them (the footer's words ran into Finish Later).
         .bottomBar(softEdge: true) { buttons }
         .onAppear { model.loopback.resume() }
-        .onChange(of: path.count) { _, _ in hasModel = ModelKeys.hasUsableKey }
-        .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in hasModel = ModelKeys.hasUsableKey }
+        .onChange(of: path.count) { _, _ in availability = ChatAvailability.current() }
+        .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in availability = ChatAvailability.current() }
     }
 
     // MARK: The buttons
@@ -233,7 +236,7 @@ struct WelcomePanel: View {
 
     private var primaryWord: LocalizedStringKey {
         if let nextStep { return "Continue with Step \(nextStep.number)" }
-        if !hasModel { return "Add an Account" }
+        if !hasModel { return availability.localModel != nil ? "Open Models" : "Add an Account" }
         return "Start Using Poki"
     }
 

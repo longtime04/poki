@@ -35,7 +35,7 @@ enum AskPoki {
     static func refresh() {
         guard let app else { return }
         guard isOn else { app.setHostTools([]); return }
-        guard ModelKeys.hasUsableKey || ModelKeys.selectedProvider == .custom && !ModelKeys.customURL.isEmpty else { app.setHostTools([]); return }
+        guard ChatAvailability.current().canReply || ModelKeys.selectedProvider == .custom && !ModelKeys.customURL.isEmpty else { app.setHostTools([]); return }
         app.setHostTools([HostTool(name: "ask_poki", description: description, schemaJSON: schema) { arguments, session, timeLeft in
             await run(arguments: arguments, session: session, timeLeft: timeLeft)
         }])

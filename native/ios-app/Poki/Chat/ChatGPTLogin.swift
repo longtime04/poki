@@ -200,6 +200,7 @@ struct ChatGPTSignIn: View {
                 guard CodexAccount.accessToken != nil else { throw CodexVoice.Failure.signIn }
                 try? ChatGPTAccount.signOut()
                 ModelKeys.selectedProvider = .chatgpt
+                LocalChatPick.set(nil)
                 // The plan's model list is read now, not after a failed read's wait.
                 ModelCatalog.clearFailures(.chatgpt)
                 Task { await ModelCatalog.refreshStale() }

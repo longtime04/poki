@@ -395,20 +395,20 @@ struct StartShortcutPage: View {
 /// and features as the Models page).
 struct StartModelsPage: View {
     var goOn: () -> Void
-    @State private var hasModel = ModelKeys.hasUsableKey
+    @State private var hasModel = ChatAvailability.current().canReply
 
     var body: some View {
         Form {
             StartHero(symbol: "sparkles", title: "Connect a Model",
-                      line: "Poki needs an AI account to think. Add one provider below. One is enough.",
+                      line: "Add an account, or download a local model. One model is enough.",
                       done: hasModel)
             ModelSettingsSections()
         }
         .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
         .settingsPage()
-        .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in hasModel = ModelKeys.hasUsableKey }
-        .onAppear { hasModel = ModelKeys.hasUsableKey }
+        .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in hasModel = ChatAvailability.current().canReply }
+        .onAppear { hasModel = ChatAvailability.current().canReply }
         .bottomBar(softEdge: true) {
             StartButtons(primary: "Continue", action: goOn, secondary: hasModel ? nil : "Set Up Later", secondaryAction: goOn)
         }

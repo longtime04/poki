@@ -357,9 +357,10 @@ struct CustomProviderEditor: View {
         guard var current = CustomProviders.provider(draft.id), current.model.isEmpty else { return }
         current.model = model
         CustomProviders.upsert(current)
-        if !ModelKeys.hasUsableKey {
+        if !ChatAvailability.current().canReply {
             ModelKeys.selectedProvider = .custom
             ModelKeys.selectedModel = CustomProviders.choiceID(current.id, model)
+            LocalChatPick.set(nil)
         }
     }
 

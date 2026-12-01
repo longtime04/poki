@@ -100,7 +100,7 @@ enum BacktapeWriter {
             }
         }
         #endif
-        guard case .downloaded = SensesLocalModel.current else { return nil }
-        return await BacktapeModel.shared.respond(to: text, instructions: instructions)
+        guard case .downloaded(let id) = SensesLocalModel.current else { return nil }
+        return await BacktapeModel.shared.respond(to: text, instructions: instructions, modelID: id)
     }
 }

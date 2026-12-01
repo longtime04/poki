@@ -101,6 +101,8 @@ struct AgentsView: View {
     @Binding var path: NavigationPath
     var openSession: (String) -> Void
 
+    private var availability: ChatAvailability { ChatAvailability.current(in: model.storage) }
+
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $path) {
@@ -108,7 +110,7 @@ struct AgentsView: View {
                 Section {
                     NavigationLink(value: AgentsRoute.accounts) {
                         LabeledContent {
-                            Text(ModelKeys.hasUsableKey(in: model.storage) ? ModelKeys.selectedModelName(in: model.storage) : AppLocalization.text(LocalizedStringResource("Add an Account"))).foregroundStyle(ModelKeys.hasUsableKey(in: model.storage) ? Color.secondary : Color.orange)
+                            Text(availability.currentModelName(in: model.storage) ?? AppLocalization.text(LocalizedStringResource("Add an Account"))).foregroundStyle(availability.canReply ? Color.secondary : Color.orange)
                         } label: { Label("Accounts and Models", systemImage: "person.crop.circle") }
                     }
                     NavigationLink(value: AgentsRoute.voice) {

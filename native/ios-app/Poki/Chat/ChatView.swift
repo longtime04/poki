@@ -553,14 +553,22 @@ struct SetupIssueHint: Equatable {
                 }
             }
         }
-        if !ModelKeys.hasUsableKey {
+        switch ChatAvailability.current() {
+        case .localNotReady:
+            return SetupIssueHint(
+                message: AppLocalization.text(LocalizedStringResource("The local model is not ready yet. Download it or choose another model.")),
+                link: AppLocalization.text(LocalizedStringResource("Open Models ›")),
+                target: .model
+            )
+        case .unavailable:
             return SetupIssueHint(
                 message: AppLocalization.text(LocalizedStringResource("Poki needs a model account before it can reply.")),
                 link: AppLocalization.text(LocalizedStringResource("Add an Account ›")),
                 target: .model
             )
+        case .localReady, .cloudReady:
+            return nil
         }
-        return nil
     }
 
     /// Poki's own session did not open on the mounted image (ESP-448).
@@ -1641,7 +1649,8 @@ struct ComposerInputView: View {
             guard !isSettingsPreview, asked else { return }
             voice.keyAsked = false
             focused = false
-            needsKey = true
+            // A local model needs no key: start its turn-by-turn voice instead of asking for one.
+            if voice.canTalkLocally { openVoice() } else { needsKey = true }
         }
         // The talk's bar stands where the field was: the keyboard goes down with the field.
         .onChange(of: talking) { _, talking in if talking { focused = false; needsKey = false } }
@@ -1878,8 +1887,9 @@ struct ComposerInputView: View {
     private var modelButton: some View {
         let _ = modelVersion
         let visible = showsModelShortcut && (isSettingsPreview || shortcutsVisible)
-        let hasModel = isSettingsPreview || ModelKeys.hasUsableKey(in: model.storage)
-        let name = isSettingsPreview || !hasModel ? nil : ModelKeys.selectedModelName(in: model.storage)
+        let availability = ChatAvailability.current(in: model.storage)
+        let hasModel = isSettingsPreview || availability.canReply || availability.localModel != nil
+        let name = isSettingsPreview ? nil : availability.currentModelName(in: model.storage)
         return Button {
             guard !isSettingsPreview else { previewTaps += 1; return }
             settingsPresented = true

@@ -137,6 +137,7 @@ struct ComposerTaskSettings: View {
             configuredModels(providers, storage: storage)
         }
         #else
+        localModels(storage: storage)
         configuredModels(providers, storage: storage)
         #endif
         Section {
@@ -149,8 +150,38 @@ struct ComposerTaskSettings: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("composer.model.setup")
         } footer: {
-            if providers.isEmpty, previewSelection == nil {
+            if providers.isEmpty, previewSelection == nil, !ChatAvailability.current(in: storage).canReply {
                 Text("Poki needs a model account before it can reply.")
+            }
+        }
+    }
+
+    /// The downloaded models on this iPhone: picking one makes it the chat's model, no key
+    /// involved. Shown only on the live storage, where the local pick lives.
+    @ViewBuilder private func localModels(storage: PokiStorage) -> some View {
+        if storage.defaults === UserDefaults.standard, !BacktapeModel.shared.readyChoices.isEmpty {
+            let availability = ChatAvailability.current(in: storage)
+            Section {
+                ForEach(BacktapeModel.shared.readyChoices) { choice in
+                    let selected = availability.localModel == .downloaded(choice.id)
+                    Button {
+                        guard !selected else { return }
+                        ModelPicks.pick(.local(.downloaded(choice.id)), for: .chat)
+                        dismiss()
+                    } label: {
+                        HStack {
+                            Text(verbatim: choice.name)
+                            Spacer(minLength: 8)
+                            selectionMark(selected)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("composer.model.local.\(choice.id)")
+                }
+            } header: {
+                Text("Local")
             }
         }
     }
@@ -175,9 +206,11 @@ struct ComposerTaskSettings: View {
     @ViewBuilder private func modelGroup(_ title: String, provider: ModelProvider, choices: [ChatModelChoice]) -> some View {
         if !choices.isEmpty {
             let storage = model.storage
-            let current = previewSelection ?? ModelSelection(
-                provider: ModelKeys.selectedProvider(in: storage), id: ModelKeys.selectedModel(in: storage)
-            )
+            // A cloud model is the current pick only while the chat runs on an account; a local
+            // pick leaves no cloud row ticked.
+            let current = previewSelection ?? (ChatAvailability.current(in: storage) == .cloudReady
+                ? ModelSelection(provider: ModelKeys.selectedProvider(in: storage), id: ModelKeys.selectedModel(in: storage))
+                : nil)
             Section {
                 ForEach(choices) { choice in
                     let selection = ModelSelection(provider: provider, id: choice.id)
@@ -186,6 +219,9 @@ struct ComposerTaskSettings: View {
                         guard !selected else { return }
                         if previewSelection != nil {
                             previewSelection = selection
+                        } else if storage.defaults === UserDefaults.standard {
+                            // Choosing an account also puts down a local chat pick.
+                            ModelPicks.pick(.account(provider, choice.id), for: .chat)
                         } else {
                             ModelKeys.choose(provider, model: choice.id, in: storage)
                         }

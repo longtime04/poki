@@ -1302,7 +1302,7 @@ final class AppModel {
         #endif
         // The chat's own model loop needs no relay; agents on a computer do.
         let relay = activeRelay
-        guard relay != nil || ModelKeys.hasUsableKey(in: storage) else { problem = Self.noRelay; return nil }
+        guard relay != nil || ChatAvailability.current(in: storage).canReply else { problem = Self.noRelay; return nil }
         return (pairing, relay)
     }
 

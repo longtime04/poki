@@ -26,6 +26,10 @@ packages:
   SwiftTransformers:
     url: https://github.com/huggingface/swift-transformers.git
     from: 1.3.0
+  # ZIPFoundation (MIT), to unpack a model zip the owner imports from Files.
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    exactVersion: 0.9.19
 settings:
   base:
     POKI_BUNDLE_ID: nz.zheha.poki
@@ -100,7 +104,7 @@ targets:
         NSFaceIDUsageDescription: Poki uses Face ID to unlock Screen History, so only you can open it.
         NSPhotoLibraryUsageDescription: Poki shows your recent photos when you add to a message, so you can send one with a tap.
         NSCameraUsageDescription: Poki uses the camera to take photos you send in a message, and to scan the pairing code Poki Setup shows on your computer.
-        NSMicrophoneUsageDescription: Poki listens while you talk to it in Voice, and sends that audio to OpenAI to understand what you ask.
+        NSMicrophoneUsageDescription: Poki listens when you talk in Voice and uses speech recognition to understand your request. With a downloaded local model, Poki answers on this iPhone; recognition uses on-device recognition when available.
         NSSpeechRecognitionUsageDescription: Poki uses speech recognition for dictation, to transcribe app audio on this iPhone, and to turn your recording into a text task if live voice can’t connect.
         NSScreenCaptureUsageDescription: Poki listens to app audio you choose to share so it can answer questions about it.
         # The voice bridge runs on the person's Mac on the local network, over plain HTTP.
@@ -141,6 +145,8 @@ targets:
         product: MLXLMCommon
       - package: SwiftTransformers
         product: Tokenizers
+      - package: ZIPFoundation
+        product: ZIPFoundation
       # Connectors (remote MCP servers): pi's MCP client, streamable HTTP and OAuth.
       - package: PiSwift
         product: PiSwiftMCP

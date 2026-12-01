@@ -222,8 +222,8 @@ final class PiLoop {
                                      messages: messages),
             streamFn: { model, transcript, options in
                 // The local model answers on this phone: no provider, no key, no address.
-                if localModelID != nil {
-                    return LocalChatStream.stream(model: model, context: transcript, options: options)
+                if let localModelID {
+                    return LocalChatStream.stream(model: model, localModelID: localModelID, context: transcript, options: options)
                 }
                 if provider.signsIn, options.apiKey == nil { throw ChatGPTAccount.SignInRequired() }
                 // API credentials may have suspended after prepareRequest. Recheck at

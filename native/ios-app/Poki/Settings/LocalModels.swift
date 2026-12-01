@@ -1,11 +1,12 @@
 import PokiCore
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Settings › Models › Local: the provider that is always there. It holds the models on this iPhone,
 /// Apple Intelligence where the iPhone has it and the models that can be downloaded, and what they
-/// are used for. Local models can only decide and write Senses' notes. Nothing they are asked leaves
-/// the phone.
+/// are used for. Downloaded models are kept side by side, each in its own folder. Nothing they are
+/// asked leaves the phone.
 struct LocalProviderDetail: View {
     @State private var version = ModelKeys.saved
     let model = BacktapeModel.shared
@@ -46,7 +47,7 @@ struct LocalProviderDetail: View {
                     if !BacktapeModel.supported {
                         Text("This iPhone does not have the memory to run a downloaded model.")
                     } else {
-                        Text("Only one downloaded model is kept. What a local model is asked never leaves the phone.")
+                        Text("Downloaded models are kept side by side. What a local model is asked never leaves the phone.")
                     }
                 }
                 .settingsFooter()
@@ -91,12 +92,13 @@ struct LocalProviderDetail: View {
 
     /// Under a downloaded model's name: where its download stands.
     private func status(_ choice: BacktapeModel.Choice) -> String {
-        guard model.choice == choice else { return AppLocalization.text("Not Downloaded") }
-        switch model.state {
+        switch model.state(for: choice) {
         case .ready: return AppLocalization.text("Downloaded")
-        case .downloading(let part): return "\(Int(part * 100)) %"
+        case .downloading:
+            let part = model.progress(for: choice)?.fraction ?? 0
+            return DownloadWords.percent(part)
         case .failed: return AppLocalization.text("Download Stopped")
-        case .missing: return AppLocalization.text(model.kept > 0 ? "Download Stopped" : "Not Downloaded")
+        case .missing: return AppLocalization.text(model.kept(for: choice) > 0 ? "Download Stopped" : "Not Downloaded")
         }
     }
 }
@@ -127,11 +129,12 @@ struct LocalRecommendation: View {
                 Image(systemName: "apple.intelligence")
             }
             .labelStyle(SettingsLabelStyle())
-            if model.choice == LocalModels.recommended, case .downloading(let part) = model.state {
-                ProgressView(value: part) {
-                    Text(verbatim: "\(Int(part * 100)) %").font(.allo(.footnote)).monospacedDigit()
+            if case .downloading = model.state(for: LocalModels.recommended) {
+                let progress = model.progress(for: LocalModels.recommended)
+                ProgressView(value: progress?.fraction ?? 0) {
+                    Text(verbatim: DownloadWords.line(progress)).font(.allo(.footnote)).monospacedDigit()
                 }
-                Button("Cancel Download") { model.cancel() }
+                Button("Cancel Download") { model.cancel(LocalModels.recommended) }
             } else {
                 Button {
                     LocalModels.downloadRecommended()
@@ -159,15 +162,18 @@ struct LocalRecommendation: View {
     }
 }
 
-/// Local › a downloaded model: its download. Only one downloaded model is kept, so downloading this
-/// one removes the one before.
+/// Local › a downloaded model: its download or import, and what it is used for once it is here.
+/// Models are kept side by side: downloading this one leaves the others where they are.
 struct DownloadedModelDetail: View {
     var choice: BacktapeModel.Choice
     let model = BacktapeModel.shared
+    @State private var pickerPresented = false
+    @State private var importing = false
+    @State private var importProblem: String?
+    @State private var version = ModelKeys.saved
 
-    /// This is the model the phone holds or is fetching.
-    private var current: Bool { model.choice == choice }
-    private var ready: Bool { current && model.state == .ready }
+    private var ready: Bool { model.isReady(choice) }
+    private var downloading: Bool { if case .downloading = model.state(for: choice) { return true }; return false }
 
     var body: some View {
         Form {
@@ -176,29 +182,39 @@ struct DownloadedModelDetail: View {
                 LabeledContent("Connection", value: AppLocalization.text("On This iPhone"))
                 LabeledContent("Size", value: ByteCountFormatter.string(fromByteCount: choice.bytes, countStyle: .file))
                 LabeledContent("Requires", value: AppLocalization.text(choice.minMemory >= 7_000_000_000
-                    ? "iPhone with 8 GB of Memory" : "iPhone with 6 GB of Memory"))
+                    ? "iPhone with 8 GB of Memory" : "iPhone with 4 GB of Memory"))
                 // A download that stopped: how much of it is already here.
                 if stoppedPart {
-                    LabeledContent("Downloaded So Far", value: ByteCountFormatter.string(fromByteCount: model.kept, countStyle: .file))
+                    LabeledContent("Downloaded So Far", value: ByteCountFormatter.string(fromByteCount: model.kept(for: choice), countStyle: .file))
                 }
-                if current, case .downloading(let part) = model.state {
+                if downloading {
+                    let progress = model.progress(for: choice)
                     LabeledContent {
-                        Text(verbatim: "\(Int(part * 100)) %").monospacedDigit()
+                        Text(verbatim: DownloadWords.percent(progress?.fraction ?? 0)).monospacedDigit()
                     } label: {
-                        ProgressView(value: part)
+                        ProgressView(value: progress?.fraction ?? 0)
                     }
-                    Button("Cancel Download") { model.cancel() }
+                    Text(verbatim: DownloadWords.line(progress))
+                        .font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel)).monospacedDigit()
+                    Button("Cancel Download") { model.cancel(choice) }
                 } else if !ready {
-                    Button(downloadTitle) {
-                        if !current {
-                            // The one before goes with its files, and it no longer decides.
-                            if QuickFixes.choice == .downloaded { QuickFixes.choice = .none }
-                            model.choice = choice
+                    Button(downloadTitle) { model.download(choice) }
+                        .disabled(!choice.supportedHere || importing)
+                        .accessibilityIdentifier("models.local.download")
+                    Button {
+                        importProblem = nil
+                        pickerPresented = true
+                    } label: {
+                        if importing {
+                            HStack { ProgressView(); Text("Importing…") }
+                        } else {
+                            Text("Import Model from Files")
                         }
-                        model.download()
                     }
-                    .disabled(!choice.supportedHere)
-                    .accessibilityIdentifier("models.local.download")
+                    .disabled(!choice.supportedHere || importing)
+                    .accessibilityIdentifier("models.local.import")
+                    Text("Import a zip that contains this model’s files, at the top level or in one folder. Poki checks every file’s size before using it.")
+                        .font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                 }
             } footer: {
                 Group {
@@ -209,47 +225,116 @@ struct DownloadedModelDetail: View {
 
             if ready {
                 Section {
+                    useRow(.chat, title: "Use for Chat", picked: ModelPicks.current(.chat) == .local(.downloaded(choice.id)))
+                    useRow(.decision, title: "Use for Decisions", picked: ModelPicks.current(.decision) == .local(.downloaded(choice.id)))
+                    useRow(.senses, title: "Use for Senses", picked: ModelPicks.current(.senses) == .local(.downloaded(choice.id)))
+                } header: {
+                    Group {
+                        Text("Use For")
+                    }
+                    .settingsHeader()
+                }
+                Section {
                     Button("Remove Model", role: .destructive) {
-                        if QuickFixes.choice == .downloaded { QuickFixes.choice = .none }
-                        model.remove()
-                        ModelKeys.saved += 1
+                        model.remove(choice)
                     }
                     .accessibilityIdentifier("models.local.remove")
                 }
             }
         }
+        .background { Color.clear.accessibilityHidden(true).id(version) }
         .settingsPage()
         .navigationTitle(Text(verbatim: choice.name))
         .navigationBarTitleDisplayMode(.inline)
+        .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in version = ModelKeys.saved }
+        .fileImporter(isPresented: $pickerPresented, allowedContentTypes: [.zip]) { result in
+            switch result {
+            case .success(let url):
+                importing = true
+                Task {
+                    do { try await model.importModel(choice, from: url) }
+                    catch { importProblem = error.localizedDescription }
+                    importing = false
+                }
+            case .failure(let error):
+                importProblem = error.localizedDescription
+            }
+        }
+        .alert("Could Not Import Model", isPresented: Binding(get: { importProblem != nil }, set: { if !$0 { importProblem = nil } })) {
+            Button("OK", role: .cancel) { importProblem = nil }
+        } message: {
+            Text(verbatim: importProblem ?? "")
+        }
     }
 
-    /// The picked model's download stopped partway (it failed, was cancelled, or the app was closed).
+    /// One tap puts this model on a use; the tick shows the use it already has.
+    private func useRow(_ use: ModelUse, title: LocalizedStringKey, picked: Bool) -> some View {
+        Button {
+            ModelPicks.pick(.local(.downloaded(choice.id)), for: use)
+        } label: {
+            HStack {
+                Text(title).foregroundStyle(Color(.label))
+                Spacer()
+                if picked { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint) }
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .accessibilityIdentifier("models.local.use.\(use.rawValue)")
+    }
+
+    /// The model's download stopped partway (it failed, was cancelled, or the app was closed).
     private var stoppedPart: Bool {
-        guard current, model.kept > 0 else { return false }
-        switch model.state {
+        guard model.kept(for: choice) > 0 else { return false }
+        switch model.state(for: choice) {
         case .failed, .missing: return true
         case .downloading, .ready: return false
         }
     }
 
     private var downloadTitle: LocalizedStringKey {
-        if current, model.state == .failed { return "Try Again" }
+        if model.state(for: choice) == .failed { return "Try Again" }
         return stoppedPart ? "Resume Download" : "Download Model"
     }
 
     private var footer: LocalizedStringKey {
         if !choice.supportedHere { return "This iPhone does not have enough memory to run this model." }
-        if current, model.state == .failed {
-            switch model.stopped {
+        if model.state(for: choice) == .failed {
+            switch model.stopped(for: choice) {
             case .connection: return "The download stopped because the connection was lost. The files already downloaded are kept. Try again, on Wi-Fi if you can."
+            case .stalled: return "The download stopped because neither download source sent any data. The part already downloaded is kept. Try again, or import the model from Files."
             case .server: return "The download stopped because the server did not send the file. The files already downloaded are kept. Try again later."
             case .space: return "There is not enough free space on this iPhone for this model. Free up some space and try again."
             case .other, nil: return "The download did not finish. The files already downloaded are kept. Try again."
             }
         }
         if stoppedPart { return "The download was stopped before it finished. The files already downloaded are kept." }
-        if ready { return "This model is on this iPhone and runs here. Choose it under Chat, Decisions or Senses on the Models page." }
-        return "Only one downloaded model is kept, and downloading this one removes the one before. Screen History uses it for its notes where the iPhone has no Apple Intelligence."
+        if ready { return "This model is on this iPhone and runs here. Choose it under Chat, Decisions or Senses on the Models page, or put it on a use above." }
+        return "Models are kept side by side: downloading this one keeps the others. You can also import a model zip from Files."
+    }
+}
+
+/// A download in words: one decimal of percent, how much is here, and how fast it is coming.
+enum DownloadWords {
+    static func percent(_ fraction: Double) -> String {
+        String(format: "%.1f %%", locale: Locale(identifier: "en_US_POSIX"), fraction * 100)
+    }
+
+    static func line(_ progress: BacktapeModel.DownloadProgress?) -> String {
+        guard let progress else { return AppLocalization.text(LocalizedStringResource("Connecting…")) }
+        let phase: String
+        switch progress.phase {
+        case .connecting: phase = AppLocalization.text(LocalizedStringResource("Connecting…"))
+        case .downloading: phase = AppLocalization.text(LocalizedStringResource("Downloading from \(progress.sourceName)"))
+        case .switchingSource: phase = AppLocalization.text(LocalizedStringResource("Switching download source…"))
+        case .checking: phase = AppLocalization.text(LocalizedStringResource("Checking files…"))
+        case .paused: phase = AppLocalization.text(LocalizedStringResource("Paused"))
+        }
+        let size = ByteCountFormatter.string(fromByteCount: progress.downloadedBytes, countStyle: .file)
+            + " / " + ByteCountFormatter.string(fromByteCount: progress.totalBytes, countStyle: .file)
+        guard progress.bytesPerSecond > 0 else { return phase + " · " + size }
+        let speed = ByteCountFormatter.string(fromByteCount: Int64(progress.bytesPerSecond), countStyle: .file) + "/s"
+        return phase + " · " + size + " · " + speed
     }
 }
 

@@ -54,7 +54,7 @@ struct SendTaskToPokiIntent: ForegroundContinuableIntent {
         if inSplitView, !app.sessionOn || app.automationPath != .inProcess {
             return try await needsAttention(LocalizedStringResource("Turn on Poki with on-device automation, then open the two apps in Split View and run the shortcut again.", table: "Entry"))
         }
-        if inSplitView, !ModelKeys.hasUsableKey {
+        if inSplitView, !ChatAvailability.current().canReply {
             return try await needsAttention(LocalizedStringResource("Choose a model in Poki’s settings, then return to Split View and try again.", table: "Entry"))
         }
         AppLog.shared.add("chat", "\(inSplitView ? "Split View task" : "task") from a shortcut (\(task.count) characters)")

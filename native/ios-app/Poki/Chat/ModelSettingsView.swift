@@ -634,6 +634,7 @@ struct KeyEntry: View {
                 // Ready at once: chat on this account's first fast model, live voice on where it can.
                 ModelKeys.selectedProvider = provider
                 if let first = ModelCatalog.available(provider).first { ModelKeys.selectedModel = first.id }
+                LocalChatPick.set(nil)
                 if provider == .openai, VoiceDirect.account == nil { VoiceDirect.set(.openai, on: true) }
                 Task { _ = try? await ModelCatalog.refresh(provider) }
             }

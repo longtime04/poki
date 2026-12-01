@@ -544,7 +544,7 @@ struct RootView: View {
             show(.chat)
             // A link never turns on the microphone: it brings the chat to the front, where the message
             // field's button starts a talk, and says what Talk with Poki is missing when it has no key.
-            if !model.voice.isOn, !model.voice.canTalkLive { model.voice.keyAsked = true }
+            if !model.voice.isOn, !model.voice.canTalkLive, !model.voice.canTalkLocally { model.voice.keyAsked = true }
         } else {
             // poki://chat?text=…: the Memory page's Tell Poki in Chat starts the message for the owner,
             // who finishes and sends it. Nothing is sent by the link.
@@ -558,11 +558,12 @@ struct RootView: View {
     }
 
     /// Talk with Poki: a live conversation starts in the chat, which stays in front (pull request #250's
-    /// way). Without a live voice (no OpenAI key, no voice bridge) the message field says so, with the
-    /// way to the key in Settings.
+    /// way). A downloaded local model talks turn by turn on this iPhone, with no key. Without either
+    /// (no OpenAI key, no voice bridge, no local model) the message field says so, with the way to
+    /// the key in Settings.
     private func openLiveVoice() {
         show(.chat)
-        guard model.voice.canTalkLive else { model.voice.keyAsked = true; return }
+        guard model.voice.canTalkLive || model.voice.canTalkLocally else { model.voice.keyAsked = true; return }
         if !model.voice.isOn {
             ApprovalNotice.requestPermission()
             model.prepareForTask()
@@ -582,8 +583,8 @@ struct RootView: View {
         if let handoff = AskPoki.liveSessionID { show(.session(handoff)); return }
         show(.chat)
         guard request == .talk, !chat.running, !model.voice.isOn else { return }
-        // Without a live voice (no OpenAI key, no voice bridge) Talk opens the message field instead.
-        if model.voice.canTalkLive { openLiveVoice() } else { MessageFieldAsk.shared.ask() }
+        // Without a live or local voice Talk opens the message field instead.
+        if model.voice.canTalkLive || model.voice.canTalkLocally { openLiveVoice() } else { MessageFieldAsk.shared.ask() }
     }
 
     /// The conversation `id` left the list. When it is the one in the chat, the chat stops its task and

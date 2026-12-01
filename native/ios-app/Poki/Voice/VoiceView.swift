@@ -34,6 +34,14 @@ struct VoiceView: View {
                     } label: {
                         SettingsLabel("Live Voice", systemImage: "waveform")
                     }
+                    // A downloaded local model talks on this iPhone alone: no key, no account.
+                    if voice.canTalkLocally {
+                        LabeledContent {
+                            Text(verbatim: voice.localModelName ?? "").foregroundStyle(Color.secondary)
+                        } label: {
+                            SettingsLabel("Local Voice", systemImage: "iphone")
+                        }
+                    }
                     // Dictation runs on this iPhone with every model; its microphone sits beside Send.
                     Toggle(isOn: $dictationButton) { SettingsLabel("Show Dictation Button in Message Field", systemImage: "mic") }
                         .accessibilityIdentifier("voice.dictationButton")
@@ -43,6 +51,8 @@ struct VoiceView: View {
                         if micDenied { Text("Poki can't use the microphone. Allow it in Settings, Privacy, Microphone.").foregroundStyle(.orange) }
                         else if voice.canTalkLive {
                             Text("In the chat, the waveform button starts a live conversation: Poki listens, acts and answers out loud, also while you are in another app. It ends by itself 8 seconds after an answer if nobody speaks. Tap End to stop sooner. The microphone in the message field only dictates.")
+                        } else if voice.canTalkLocally {
+                            Text("In the chat, the waveform button starts a turn-by-turn voice conversation with the local model: Poki listens, answers on this iPhone and reads the answer aloud. No model key is needed. Press and hold to talk; while Poki is reading, press again to interrupt it.")
                         } else {
                             Text("A live conversation uses OpenAI’s Realtime voice, which needs an OpenAI API key in Settings › Models. Dictation in the message field works with every model.")
                         }

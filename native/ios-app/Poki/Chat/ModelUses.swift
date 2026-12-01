@@ -121,8 +121,7 @@ enum LocalModel: Hashable, Identifiable {
         switch self {
         case .apple: AppleIntelligence.status == .available
         case .downloaded(let choice):
-            BacktapeModel.supported && BacktapeModel.shared.ready && BacktapeModel.shared.choice.id == choice
-                && BacktapeModel.shared.choice.supportedHere
+            BacktapeModel.shared.isReady(id: choice)
         }
     }
 }
@@ -157,7 +156,7 @@ enum LocalModels {
     @MainActor static var onPhone: [LocalModel] {
         var out: [LocalModel] = []
         if LocalModel.apple.onPhone { out.append(.apple) }
-        if BacktapeModel.supported, BacktapeModel.shared.ready { out.append(.downloaded(BacktapeModel.shared.choice.id)) }
+        out += BacktapeModel.shared.readyChoices.map { .downloaded($0.id) }
         return out
     }
 
@@ -185,36 +184,45 @@ enum LocalModels {
         onPhone.filter { isOffered($0, for: use) }
     }
 
-    /// The model offered first where the iPhone has no Apple Intelligence: the smaller one.
-    @MainActor static var recommended: BacktapeModel.Choice { BacktapeModel.choices[0] }
+    /// The model offered first where the iPhone has no Apple Intelligence: the smaller one this
+    /// iPhone can run.
+    @MainActor static var recommended: BacktapeModel.Choice {
+        BacktapeModel.choices.first { $0.supportedHere } ?? BacktapeModel.choices[0]
+    }
 
     private static let useWhenReadyKey = "local.useWhenReady"
+    private static let useWhenReadyChoiceKey = "local.useWhenReadyChoice"
 
     /// Downloads the recommended model, to decide and write Senses' notes once it is on the phone.
     @MainActor static func downloadRecommended() {
         let model = BacktapeModel.shared
-        if model.choice != recommended {
-            if QuickFixes.choice == .downloaded { QuickFixes.choice = .none }
-            model.choice = recommended
-        }
-        UserDefaults.standard.set(true, forKey: useWhenReadyKey)
-        model.download()
-        if model.ready { downloadFinished() }
+        UserDefaults.standard.set(recommended.id, forKey: useWhenReadyChoiceKey)
+        model.download(recommended)
+        if model.isReady(recommended) { downloadFinished(recommended) }
     }
 
-    /// Called when a download finishes: a model downloaded from the recommendation takes over the
-    /// decisions where none was picked.
-    @MainActor static func downloadFinished() {
-        guard UserDefaults.standard.bool(forKey: useWhenReadyKey) else { return }
-        UserDefaults.standard.removeObject(forKey: useWhenReadyKey)
-        if QuickFixes.choice == .none { QuickFixes.choice = .downloaded }
+    /// Called when a model becomes ready, by download or import. A model downloaded from the
+    /// recommendation takes over the decisions where none was picked. When the chat cannot reply
+    /// yet — no account, and no ready local model picked for it — the new model becomes the chat's
+    /// model, so downloading one is enough to start talking; a working chat is never taken over.
+    @MainActor static func downloadFinished(_ choice: BacktapeModel.Choice) {
+        let wanted = UserDefaults.standard.string(forKey: useWhenReadyChoiceKey)
+            ?? (UserDefaults.standard.bool(forKey: useWhenReadyKey) ? recommended.id : nil)
+        if wanted == choice.id {
+            UserDefaults.standard.removeObject(forKey: useWhenReadyChoiceKey)
+            UserDefaults.standard.removeObject(forKey: useWhenReadyKey)
+            if QuickFixes.choice == .none { QuickFixes.setDownloaded(choice.id) }
+        }
+        if !ChatAvailability.current().canReply {
+            LocalChatPick.set(.downloaded(choice.id))
+        }
         ModelKeys.saved += 1
     }
 
     /// The recommendation is shown: no Apple Intelligence, no downloaded model yet, and the iPhone can
     /// run one.
     @MainActor static var recommends: Bool {
-        AppleIntelligence.status != .available && BacktapeModel.supported && !BacktapeModel.shared.ready
+        AppleIntelligence.status != .available && BacktapeModel.supported && BacktapeModel.shared.readyChoices.isEmpty
     }
 }
 
@@ -240,6 +248,62 @@ enum LocalChatPick {
     }
 }
 
+/// Whether the chat can reply, and on what: the one judgement every gate and hint reads. A
+/// downloaded local model picked for Chat answers with no account and no key; only when neither a
+/// ready local model nor an account is there does Poki ask for an account.
+enum ChatAvailability: Equatable {
+    case localReady(LocalModel)
+    /// A local model is picked for Chat but is not on the phone (yet, or any more).
+    case localNotReady(LocalModel)
+    case cloudReady
+    case unavailable
+
+    var canReply: Bool {
+        switch self {
+        case .localReady, .cloudReady: true
+        case .localNotReady, .unavailable: false
+        }
+    }
+
+    var localModel: LocalModel? {
+        switch self {
+        case .localReady(let model), .localNotReady(let model): model
+        case .cloudReady, .unavailable: nil
+        }
+    }
+
+    /// The judgement itself, kept pure so it can be tested without the phone's state.
+    static func resolve(local: LocalModel?, localOnPhone: Bool, hasCloud: Bool) -> ChatAvailability {
+        if let local {
+            return localOnPhone ? .localReady(local) : .localNotReady(local)
+        }
+        return hasCloud ? .cloudReady : .unavailable
+    }
+
+    /// The live judgement. The local pick and its files live in the standard defaults, so a
+    /// storage that is not the live one (a test's, an intent's) is judged on its account alone.
+    @MainActor static func current(in storage: PokiStorage = .live) -> ChatAvailability {
+        let hasCloud = ModelKeys.hasUsableKey(in: storage)
+        guard storage.defaults === UserDefaults.standard else {
+            return resolve(local: nil, localOnPhone: false, hasCloud: hasCloud)
+        }
+        let local = LocalChatPick.stored
+        return resolve(local: local, localOnPhone: local?.onPhone ?? false, hasCloud: hasCloud)
+    }
+
+    /// The name of the model the chat answers with, for rows and menus.
+    @MainActor var currentModelName: String? { currentModelName(in: .live) }
+
+    @MainActor func currentModelName(in storage: PokiStorage) -> String? {
+        switch self {
+        case .localReady(let model): model.name
+        case .localNotReady: AppLocalization.text(LocalizedStringResource("Local Model Not Ready"))
+        case .cloudReady: ModelKeys.selectedModelName(in: storage)
+        case .unavailable: nil
+        }
+    }
+}
+
 /// The local model that writes Senses' notes: the owner's pick, else Apple Intelligence, else the
 /// downloaded model. Nothing it is given leaves the phone.
 enum SensesLocalModel {
@@ -254,7 +318,14 @@ enum SensesLocalModel {
     }
 
     @MainActor static func set(_ model: LocalModel?) {
-        UserDefaults.standard.set(model.map { $0 == .apple ? "apple" : "downloaded" } ?? "off", forKey: key)
+        UserDefaults.standard.set(model?.id ?? "off", forKey: key)
+        ModelKeys.saved += 1
+    }
+
+    /// A removed downloaded model stops being Senses' pick; the next available one takes over.
+    @MainActor static func clearIfRemoved(_ choiceID: String) {
+        guard UserDefaults.standard.string(forKey: key) == "downloaded." + choiceID else { return }
+        UserDefaults.standard.removeObject(forKey: key)
         ModelKeys.saved += 1
     }
 }
@@ -367,8 +438,11 @@ enum ModelPicks {
     @MainActor static func current(_ use: ModelUse) -> ModelPick {
         switch use {
         case .chat:
-            if let local = LocalChatPick.stored, local.onPhone { return .local(local) }
-            return ModelKeys.hasUsableKey ? .account(ModelKeys.selectedProvider, ModelKeys.selectedModel) : .off
+            switch ChatAvailability.current() {
+            case .localReady(let local): return .local(local)
+            case .cloudReady: return .account(ModelKeys.selectedProvider, ModelKeys.selectedModel)
+            case .localNotReady, .unavailable: return .off
+            }
         case .voice:
             guard let account = VoiceDirect.account else { return .off }
             return .voice(account, ModelCatalog.voiceModelID(for: account))
@@ -376,7 +450,7 @@ enum ModelPicks {
             switch QuickFixes.choice {
             case .none: return .off
             case .apple: return .local(.apple)
-            case .downloaded: return .local(.downloaded(BacktapeModel.shared.choice.id))
+            case .downloaded: return QuickFixes.downloadedModel.map { .local(.downloaded($0.id)) } ?? .off
             case .account: return QuickFixes.accountPick.map { .account($0.provider, $0.model) } ?? .off
             }
         case .senses:
@@ -399,7 +473,7 @@ enum ModelPicks {
         case (.voice, .off):
             if let account = VoiceDirect.account { VoiceDirect.set(account, on: false) }
         case (.decision, .local(.apple)): QuickFixes.choice = .apple
-        case (.decision, .local(.downloaded)): QuickFixes.choice = .downloaded
+        case (.decision, .local(.downloaded(let id))): QuickFixes.setDownloaded(id)
         case (.decision, .account(let provider, let id)): QuickFixes.pickAccount(provider, model: id)
         case (.decision, .off): QuickFixes.choice = .none
         case (.senses, .local(let model)): SensesLocalModel.set(model)
