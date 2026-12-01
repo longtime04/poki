@@ -782,8 +782,8 @@ final class BacktapeModel {
         case .user: return .user(message.text, images: images)
         case .assistant:
             let calls = message.toolCalls.map { call in
-                ToolCall(
-                    function: ToolCall.Function(
+                MLXLMCommon.ToolCall(
+                    function: MLXLMCommon.ToolCall.Function(
                         name: call.name,
                         arguments: (try? JSONDecoder().decode([String: JSONValue].self, from: Data(call.argumentsJSON.utf8))) ?? [:]),
                     id: call.id)
@@ -802,7 +802,7 @@ final class BacktapeModel {
         return (try? encoder.encode(arguments)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
 
-    private nonisolated static func toolSpec(_ tool: LocalToolDefinition) -> ToolSpec {
+    private nonisolated static func toolSpec(_ tool: LocalToolDefinition) -> MLXLMCommon.ToolSpec {
         let parameters = (try? JSONDecoder().decode(JSONValue.self, from: Data(tool.parametersJSON.utf8))) ?? .object([:])
         return [
             "type": "function",
@@ -811,7 +811,7 @@ final class BacktapeModel {
                 "description": tool.description,
                 "parameters": sendable(parameters),
             ] as [String: any Sendable],
-        ]
+        ] as MLXLMCommon.ToolSpec
     }
 
     private nonisolated static func sendable(_ value: JSONValue) -> any Sendable {

@@ -34,7 +34,7 @@ enum LocalChatStream {
             var filter = ThinkFilter()
             var scanner = LocalToolTextScanner(toolNames: toolNames)
             var text = ""
-            var calls: [ToolCall] = []
+            var calls: [PiSwiftAI.ToolCall] = []
             var promptTokens = 0
             var outputTokens = 0
             var stopReason: LocalStopReason = .stop
@@ -57,7 +57,7 @@ enum LocalChatStream {
                     emitText(repeatedStepWords)
                     throw LocalChatStreamError.stopGeneration
                 }
-                let toolCall = ToolCall(
+                let toolCall = PiSwiftAI.ToolCall(
                     id: call.id.isEmpty ? "local-\(calls.count + 1)" : call.id,
                     name: call.name, arguments: normalized.arguments)
                 let index = 1 + calls.count
@@ -167,12 +167,12 @@ enum LocalChatStream {
     /// The last tool call in the transcript and whether it stalled: its result was an error, or
     /// the screen did not change under it.
     private static func previousCall(in messages: [PiSwiftAI.Message]) -> (signature: String, stalled: Bool)? {
-        var lastCall: ToolCall?
+        var lastCall: PiSwiftAI.ToolCall?
         var stalled = false
         for message in messages {
             switch message {
             case .assistant(let reply):
-                if let call = reply.content.compactMap({ block -> ToolCall? in
+                if let call = reply.content.compactMap({ block -> PiSwiftAI.ToolCall? in
                     if case .toolCall(let call) = block { return call }
                     return nil
                 }).last {

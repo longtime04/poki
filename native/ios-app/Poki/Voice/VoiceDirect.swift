@@ -117,9 +117,9 @@ enum VoiceDirect {
     }
 
     /// Dictation into the chat works with any model the chat can use.
-    static var canDictate: Bool { canDictate(in: .live) }
+    @MainActor static var canDictate: Bool { canDictate(in: .live) }
 
-    static func canDictate(in storage: PokiStorage = .live) -> Bool { ChatAvailability.current(in: storage).canReply }
+    @MainActor static func canDictate(in storage: PokiStorage = .live) -> Bool { ChatAvailability.current(in: storage).canReply }
 
     /// Poki's interface language, named in English ("Chinese, Simplified"): the language Poki speaks
     /// from its first sentence. The owner picks it in Poki (it can differ from the iPhone's own).
