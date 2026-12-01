@@ -349,10 +349,10 @@ final class BacktapeModel {
         return task
     }
 
+    #if canImport(MLXLLM)
     /// The loaded weights for the picked model, loading them when they are not here. A vision
     /// model loads through MLXVLM; the text models through MLXLLM, as before.
     private func container() async throws -> ModelContainer? {
-        #if canImport(MLXLLM)
         guard ready, choice.supportedHere else { return nil }
         let revision = choice.revision, asked = epoch
         if let loaded, loaded.revision == revision { return loaded.container }
@@ -375,10 +375,8 @@ final class BacktapeModel {
         guard epoch == asked, choice.revision == revision, ready else { return nil }
         loaded = (revision, model)
         return model
-        #else
-        return nil
-        #endif
     }
+    #endif
 
     private func run(_ text: String, instructions: String, maxTokens: Int, temperature: Float) async -> String? {
         #if canImport(MLXLLM)

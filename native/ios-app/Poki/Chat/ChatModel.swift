@@ -868,7 +868,7 @@ final class ChatModel {
         }
         let piModel: Model
         if let local {
-            piModel = LocalChatPick.piModel(for: local)
+            piModel = Self.localPiModel(for: local)
         } else if let resolved = provider.piModel(model) {
             piModel = resolved
         } else {
@@ -880,6 +880,15 @@ final class ChatModel {
                             continuation: continuation, countedScroll: countedScroll, isRetry: again,
                             inSplitView: inSplitView, asking: taskAsks, images: images, namedApps: namedApps,
                             engine: .pi(piModel), localModelID: local?.id)
+    }
+
+    /// The pi model the chat loop carries for a local pick: it names the model for the transcript
+    /// and the logs; the words come from the phone, not from any address.
+    @MainActor private static func localPiModel(for model: LocalModel) -> Model {
+        Model(id: model.id, name: model.name, api: .piVirtual, provider: "local", baseUrl: "",
+              reasoning: false, input: [.text, .image],
+              cost: ModelCost(input: 0, output: 0, cacheRead: 0, cacheWrite: 0),
+              contextWindow: 8192, maxTokens: 1024, thinkingLevelMap: nil)
     }
 
     private func showCountedScrollQuestion(replyingTo id: UUID) -> String? {

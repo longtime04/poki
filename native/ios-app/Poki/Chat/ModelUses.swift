@@ -5,8 +5,8 @@ import SwiftUI
 
 // What each model is used for, in one place (the owner, 2026-11-20): the Models page has one picker
 // per use (Chat, Voice, Decisions, Senses), each in sections by provider, and every provider has a
-// tick list per use of the models those pickers offer. Local models can only decide and write
-// Senses' notes; Senses only ever runs on a local model.
+// tick list per use of the models those pickers offer. Local models chat, decide and write Senses'
+// notes; Senses only ever runs on a local model.
 
 /// What a model can be used for.
 enum ModelUse: String, CaseIterable, Identifiable, Hashable {
@@ -122,6 +122,7 @@ enum LocalModel: Hashable, Identifiable {
         case .apple: AppleIntelligence.status == .available
         case .downloaded(let choice):
             BacktapeModel.supported && BacktapeModel.shared.ready && BacktapeModel.shared.choice.id == choice
+                && BacktapeModel.shared.choice.supportedHere
         }
     }
 }
@@ -236,15 +237,6 @@ enum LocalChatPick {
         } else {
             UserDefaults.standard.removeObject(forKey: key)
         }
-    }
-
-    /// The pi model the chat loop carries for a local pick: it names the model for the transcript
-    /// and the logs; the words come from the phone, not from any address.
-    @MainActor static func piModel(for model: LocalModel) -> Model {
-        Model(id: model.id, name: model.name, api: .piVirtual, provider: "local", baseUrl: "",
-              reasoning: false, input: [.text, .image],
-              cost: ModelCost(input: 0, output: 0, cacheRead: 0, cacheWrite: 0),
-              contextWindow: 8192, maxTokens: 1024, thinkingLevelMap: nil)
     }
 }
 
