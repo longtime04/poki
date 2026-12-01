@@ -10,9 +10,6 @@ import Tokenizers
 #if canImport(MLXVLM)
 import MLXVLM
 #endif
-#if canImport(MLX)
-import MLX
-#endif
 
 /// The model the owner downloads to this iPhone (the owner, 2026-11-15 and 2026-11-18). It can be the
 /// decision model of skills and paths, and it writes Screen History's notes on an iPhone without
@@ -357,10 +354,6 @@ final class BacktapeModel {
         let revision = choice.revision, asked = epoch
         if let loaded, loaded.revision == revision { return loaded.container }
         loaded = nil
-        #if canImport(MLX)
-        // The 4B weights beside the app leave little room for a GPU cache: keep it small.
-        MLX.Memory.cacheLimit = 256 * 1024 * 1024
-        #endif
         let model: ModelContainer
         if choice.vision {
             #if canImport(MLXVLM)
