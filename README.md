@@ -2,6 +2,10 @@
 
 在 Poki 里直接跑本地大模型：新增 Qwen3-VL-4B（破解版，MLX 4bit）本地模型选项，并开放本地模型挂「聊天」角色——聊天、决策、感知全在 iPhone 本机完成，不依赖云端模型账号，也不用跨 App 调 API。第一期决策仍读屏文字、不看截图；视觉模型看截图接管决策为后续计划。
 
+## 「龙」壳（feat/claude-shell）
+
+在本地模型增强版之上做的个人自用壳：显示名改为「龙」、换炭黑+琥珀金龙字图标、Connect 页预填自建中继地址（`https://poki-relay.hezhilong04.workers.dev`），使主聊天里的 Muse 能以 MCP 客户端身份经中继本人操作手机。Bundle ID 不变（覆盖安装保数据）；本地模型、云端 provider、操作层、审批与 handoff 均保持原样。自用，不公开分发。
+
 ## 来源与署名
 
 - 基于 [Poki](https://github.com/JosssphZhou/poki)（JosssphZhou/poki，v0.5.2）修改，遵循 **AGPL-3.0** 许可（见 [LICENSE](LICENSE)），保留上游版权声明。

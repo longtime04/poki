@@ -280,7 +280,10 @@ enum Keychain {
 }
 
 extension RelayAddress {
-    /// The relay the person entered in Connect, kept across launches. Poki has no default relay.
+    /// This build ships with the owner's own relay prefilled; the person can change it in Connect.
+    static let bundledDefault = RelayAddress("https://poki-relay.hezhilong04.workers.dev")
+
+    /// The relay the person entered in Connect, kept across launches.
     static var saved: RelayAddress? {
         get { saved(in: .live) }
         set { setSaved(newValue, in: .live) }

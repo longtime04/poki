@@ -34,7 +34,7 @@ settings:
   base:
     POKI_BUNDLE_ID: nz.zheha.poki
     POKI_APP_GROUP: group.nz.zheha.poki
-    POKI_DISPLAY_NAME: Poki
+    POKI_DISPLAY_NAME: 龙
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
@@ -213,7 +213,7 @@ targets:
     info:
       path: PokiWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Poki
+        CFBundleDisplayName: 龙
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         PokiAppGroup: $(POKI_APP_GROUP)

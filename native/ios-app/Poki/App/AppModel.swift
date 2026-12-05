@@ -438,6 +438,11 @@ final class AppModel {
         self.storage = resolvedStorage
         self.setup = SetupState.load(storage: resolvedStorage)
         self.identity = RelayIdentity(storage: resolvedStorage)
+        // First launch on this build: prefill the owner's relay so Connect is ready to pair.
+        // Only for the live app (no injected storage), so tests keep their isolated defaults.
+        if storage == nil, RelayAddress.saved(in: resolvedStorage) == nil, let bundled = RelayAddress.bundledDefault {
+            RelayAddress.setSaved(bundled, in: resolvedStorage)
+        }
         self.relayAddress = RelayAddress.saved(in: resolvedStorage)
         self.relayEnabled = resolvedStorage.defaults.object(forKey: "relayEnabled") as? Bool ?? true
         self.classifierLevel = ApprovalClassifier.Level.saved(in: resolvedStorage)
@@ -3180,7 +3185,7 @@ final class AppModel {
 
     // MARK: Relay and connectors
 
-    static let noRelay = "Enter your relay’s address first in Settings › External Connections › Address. Poki has no default relay."
+    static let noRelay = "Enter your relay’s address first in Settings › External Connections › Address."
 
     /// Saves the relay address the person entered; false when it is not one. A running session moves
     /// to the new relay at once.
