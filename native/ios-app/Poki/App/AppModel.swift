@@ -443,6 +443,8 @@ final class AppModel {
         if storage == nil, RelayAddress.saved(in: resolvedStorage) == nil, let bundled = RelayAddress.bundledDefault {
             RelayAddress.setSaved(bundled, in: resolvedStorage)
         }
+        // Muse 龙版: seed the free gateway and the default brain (cloud fast hand) on first launch.
+        if storage == nil { BrainMode.seedIfNeeded(storage: resolvedStorage) }
         self.relayAddress = RelayAddress.saved(in: resolvedStorage)
         self.relayEnabled = resolvedStorage.defaults.object(forKey: "relayEnabled") as? Bool ?? true
         self.classifierLevel = ApprovalClassifier.Level.saved(in: resolvedStorage)
@@ -1747,7 +1749,7 @@ final class AppModel {
     private func tellOwner(agentWasHere agent: String) {
         log.add("notice", "telling the owner that \(agent) used the iPhone")
         let content = UNMutableNotificationContent()
-        content.title = "Poki"
+        content.title = "Muse 龙版"
         content.body = AppLocalization.text(LocalizedStringResource("\(agent) used this iPhone through Poki. Open Poki to see what it did."))
         content.sound = .default
         content.interruptionLevel = .timeSensitive
@@ -2451,7 +2453,7 @@ final class AppModel {
     /// notification is where the owner reads it. A tap opens Poki.
     private func postReply(_ reply: String, timeSensitive: Bool = false) {
         let content = UNMutableNotificationContent()
-        content.title = "Poki"
+        content.title = "Muse 龙版"
         content.body = reply
         content.sound = .default
         if timeSensitive {

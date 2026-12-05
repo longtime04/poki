@@ -294,7 +294,7 @@ final class Computer: @unchecked Sendable {
             // The picture of the read before, marked with its age, is better than none (gym: three
             // calls blind for 32 s while the runner restarted under load).
             var stale: Data?, staleNote: [String] = []
-            if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let jpeg = try? host.jpeg(fromPNG: old, width: Self.pictureWidth(size), quality: 0.6) {
+            if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let jpeg = try? host.jpeg(fromPNG: old, width: Self.pictureWidth(size), quality: 0.5) {
                 stale = jpeg
                 staleNote = ["the screenshot is the one of the read before, \(Int((now() - at).rounded())) s old (no newer one came)"]
             }
@@ -510,9 +510,9 @@ final class Computer: @unchecked Sendable {
         var jpeg: Data?
         let width = Self.pictureWidth(size)
         if let png = reading.png {
-            do { jpeg = try host.jpeg(fromPNG: png, width: width, quality: 0.6) }
+            do { jpeg = try host.jpeg(fromPNG: png, width: width, quality: 0.5) }
             catch { notes.append("screenshot not encoded: \(error)") }
-        } else if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let stale = try? host.jpeg(fromPNG: old, width: width, quality: 0.6) {
+        } else if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let stale = try? host.jpeg(fromPNG: old, width: width, quality: 0.5) {
             // No picture from the runner or the host (a restart under load): the picture of the read
             // before, marked with its age, is better than none (gym: three calls blind for 32 s).
             jpeg = stale
@@ -570,14 +570,14 @@ final class Computer: @unchecked Sendable {
     func withPicture(_ text: String, timeout: Double, remember: Bool = true, isErrorWithoutPicture: Bool = true) async -> ToolResult {
         guard timeout > 0.3, let png = try? await runner.screenshot(timeout: min(3, timeout)) else {
             // The runner gives none: the host's own path to the screen, when it has one.
-            if selectedPane == nil, timeout > 0.3, let fallback = runner.screenshotFallback, let png = (try? await withDeadline(6, "the host's screenshot") { await fallback() }) ?? nil, let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.6) {
+            if selectedPane == nil, timeout > 0.3, let fallback = runner.screenshotFallback, let png = (try? await withDeadline(6, "the host's screenshot") { await fallback() }) ?? nil, let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.5) {
                 return ToolResult(text: text + "\nscreenshot: the screen now, taken apart from the runner (nothing was sent)", jpeg: jpeg, isError: false, freshPNG: png, observedApp: lastForeground?.describe)
             }
             return ToolResult(text: text + "\nscreenshot: none (the runner did not give one either)", jpeg: nil, isError: isErrorWithoutPicture)
         }
         await updateReadSize(until: now() + 1)
         if remember { lastPNG = png }
-        let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.6)
+        let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.5)
         return ToolResult(text: text + (jpeg == nil ? "" : "\nscreenshot: the screen now (nothing was sent)"), jpeg: jpeg, isError: jpeg == nil && isErrorWithoutPicture, freshPNG: png, observedApp: lastForeground?.describe)
     }
 

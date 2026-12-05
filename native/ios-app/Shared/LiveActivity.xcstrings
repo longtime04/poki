@@ -291,13 +291,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Poki 里回答"
+            "value" : "在 Muse 龙版 里回答"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Poki 裡回答"
+            "value" : "在 Muse 龙版 裡回答"
           }
         }
       }
@@ -417,13 +417,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 接着办"
+            "value" : "Muse 龙版 接着办"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 接著辦"
+            "value" : "Muse 龙版 接著辦"
           }
         }
       }
@@ -566,13 +566,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 接着办"
+            "value" : "Muse 龙版 接着办"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 接著辦"
+            "value" : "Muse 龙版 接著辦"
           }
         }
       }
@@ -1252,7 +1252,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安装 Poki Runner"
+            "value" : "安装 Muse 龙版 Runner"
           }
         },
         "en" : {
@@ -1264,7 +1264,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安裝 Poki Runner"
+            "value" : "安裝 Muse 龙版 Runner"
           }
         }
       }
@@ -1538,13 +1538,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开“隐私与安全性”，再打开“开发者模式”和“与 Poki 配对”。"
+            "value" : "打开“隐私与安全性”，再打开“开发者模式”和“与 Muse 龙版 配对”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打開「隱私權與安全性」，接著開啟「開發者模式」和「與 Poki 配對」。"
+            "value" : "打開「隱私權與安全性」，接著開啟「開發者模式」和「與 Muse 龙版 配對」。"
           }
         }
       }
@@ -1555,7 +1555,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Poki"
+            "value" : "打开 Muse 龙版"
           }
         },
         "en" : {
@@ -1567,7 +1567,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Poki"
+            "value" : "開啟 Muse 龙版"
           }
         }
       }
@@ -1578,7 +1578,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Poki 处理"
+            "value" : "打开 Muse 龙版 处理"
           }
         },
         "en" : {
@@ -1590,7 +1590,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Poki 處理"
+            "value" : "開啟 Muse 龙版 處理"
           }
         }
       }
@@ -1950,13 +1950,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki Runner"
+            "value" : "Muse 龙版 Runner"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki Runner"
+            "value" : "Muse 龙版 Runner"
           }
         }
       }
@@ -1990,13 +1990,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少 Poki Runner"
+            "value" : "缺少 Muse 龙版 Runner"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少 Poki Runner"
+            "value" : "缺少 Muse 龙版 Runner"
           }
         }
       }
@@ -2007,7 +2007,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 会自动重下"
+            "value" : "Muse 龙版 会自动重下"
           }
         },
         "en" : {
@@ -2019,7 +2019,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 會自動重下"
+            "value" : "Muse 龙版 會自動重下"
           }
         }
       }
@@ -2706,13 +2706,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 跳过了这一步"
+            "value" : "Muse 龙版 跳过了这一步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 跳過了這一步"
+            "value" : "Muse 龙版 跳過了這一步"
           }
         }
       }
@@ -2746,13 +2746,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 停下了"
+            "value" : "Muse 龙版 停下了"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poki 停下了"
+            "value" : "Muse 龙版 停下了"
           }
         }
       }
@@ -2848,13 +2848,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "说完后，再运行一次「随时 Poki」转成文字。"
+            "value" : "说完后，再运行一次「随时 Muse 龙版」转成文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "說完後，再執行一次「隨時 Poki」轉成文字。"
+            "value" : "說完後，再執行一次「隨時 Muse 龙版」轉成文字。"
           }
         }
       }
@@ -2865,13 +2865,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和 Poki 对话"
+            "value" : "和 Muse 龙版 对话"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和 Poki 對話"
+            "value" : "和 Muse 龙版 對話"
           }
         }
       }
@@ -2905,7 +2905,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点“与 Poki 配对”输配对码"
+            "value" : "点“与 Muse 龙版 配对”输配对码"
           }
         },
         "en" : {
@@ -2917,7 +2917,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點「與 Poki 配對」輸配對碼"
+            "value" : "點「與 Muse 龙版 配對」輸配對碼"
           }
         }
       }
@@ -3123,13 +3123,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "返回 Poki 继续。"
+            "value" : "返回 Muse 龙版 继续。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "返回 Poki 繼續。"
+            "value" : "返回 Muse 龙版 繼續。"
           }
         }
       }

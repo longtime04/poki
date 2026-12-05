@@ -121,3 +121,12 @@ See all contributors in [CONTRIBUTING.md](CONTRIBUTING.md#contributors).
 <p align="center"><img src="docs/images/poki-icon.png" width="40" height="40" alt="Poki"></p>
 
 <p align="center"><sub>Copyright (c) 2026 Joseph Zhou (周瑟夫) and contributors. Open source under <a href="LICENSE">AGPL-3.0-only</a>. Brand assets are governed by <a href="BRAND.md">BRAND.md</a>. See <a href="docs/iphone-guide.md">Poki iPhone App Guide</a>, <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>, and <a href="docs/iphone-guide.md#disclaimer">Disclaimer</a>.</sub></p>
+## Muse 龙版 (personal fork build)
+
+This branch (`feat/muse-longban`) builds **Muse 龙版**, a standalone personal app based on Poki
+(AGPL-3.0, upstream: https://github.com/JosssphZhou/poki). It installs beside Poki
+(bundle id `com.long.muse.longban`) and keeps Poki's operation layer, skills and MCP tools
+(look/do/skills/status). Three brains can drive the phone: 龙 in the main chat over the relay,
+an in-app cloud fast hand (prefilled free gateway, key entered by the owner, tools run
+in-process for low latency), and an on-device local model as an offline fallback (off by default).
+Personal use only; not affiliated with Anthropic.

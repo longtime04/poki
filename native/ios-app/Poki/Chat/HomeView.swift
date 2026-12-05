@@ -243,7 +243,7 @@ struct PokiHead: View {
                              accessibilityIdentifier: "chat.header.details") {
                         // The chevron says the name opens a menu, as a title menu does in the system's apps.
                         HStack(spacing: 3) {
-                            Text(verbatim: "Poki")
+                            Text(verbatim: "Muse 龙版")
                                 .font(.allo(.caption, .semibold)).foregroundStyle(Color(.label))
                             Image(systemName: "chevron.down")
                                 .font(.caption2.weight(.bold)).imageScale(.small)
@@ -254,7 +254,7 @@ struct PokiHead: View {
                     }
                     .glassSurface(in: Capsule())
                     .glassAppearing()
-                    .accessibilityShowsLargeContentViewer { Text(verbatim: "Poki") }
+                    .accessibilityShowsLargeContentViewer { Text(verbatim: "Muse 龙版") }
                 }
             }
             .frame(minHeight: 24)

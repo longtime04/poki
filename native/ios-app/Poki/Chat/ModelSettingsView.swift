@@ -45,6 +45,8 @@ struct ModelSettingsSections: View {
     @State private var version = ModelKeys.saved
 
     var body: some View {
+        BrainModeSection(version: version)
+
         Section {
             ForEach(ModelUse.allCases) { use in
                 ModelUsePicker(use: use, version: version)
@@ -95,6 +97,58 @@ struct ModelSettingsSections: View {
             }
             .settingsFooter()
         }
+    }
+}
+
+/// Muse 龙版's brain routing: who drives the phone. The operation layer is the same either way;
+/// the cloud fast hand runs tools in-process so steps stay fast, the main-chat 龙 drives over the
+/// relay, and the local model is an offline fallback that stays off until picked.
+struct BrainModeSection: View {
+    let version: Int
+    @State private var mode: BrainMode = BrainMode.current
+
+    var body: some View {
+        Section {
+            ForEach(BrainMode.allCases) { candidate in
+                Button {
+                    BrainMode.apply(candidate)
+                    mode = BrainMode.current
+                } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: mode == candidate ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(mode == candidate ? Tint.blue : Color.secondary)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(candidate.title).foregroundStyle(.primary)
+                            Text(candidate.detail).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                }
+                .accessibilityIdentifier("brain.mode.\(candidate.rawValue)")
+            }
+            if mode == .cloudFast, CustomProviders.provider(BrainMode.gatewayProviderID) != nil {
+                NavigationLink { CustomProviderDetail(id: BrainMode.gatewayProviderID) } label: {
+                    Label("填写免费网关密钥", systemImage: "key")
+                }
+                .accessibilityIdentifier("brain.gateway.key")
+            }
+            if mode == .localFallback {
+                NavigationLink { LocalProviderDetail() } label: {
+                    Label("下载本地模型（兜底）", systemImage: "arrow.down.circle")
+                }
+                .accessibilityIdentifier("brain.local.download")
+            }
+        } header: {
+            Group { Text("大脑").textCase(nil) }
+                .settingsHeader()
+        } footer: {
+            Group {
+                Text("云端快手默认使用预填的免费网关（combo:poki-free），密钥在上面填入后生效。主聊天里的龙经 Connect 页的中继连接操作本机。本地兜底需先下载模型，运行会发热且较慢。")
+            }
+            .settingsFooter()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in mode = BrainMode.current }
     }
 }
 
